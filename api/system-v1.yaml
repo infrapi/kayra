@@ -127,5 +127,5 @@ components:
           type: boolean
           readOnly: true
           description: Set by the reconciler once the namespace is provisioned.
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
         updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}

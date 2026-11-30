@@ -39,6 +39,7 @@ paths:
         default: {$ref: '#/components/responses/Problem'}
     post:
       operationId: createApiRegistration
+      x-infrapi-terraform: {defaults: [version, sync_id]}
       tags: ['API registrations']
       summary: Register an API, or replace its registration.
       description: >-
@@ -237,7 +238,7 @@ components:
       name: namespace
       in: path
       required: true
-      description: The namespace.
+      description: The namespace subscribing.
       schema: {type: string, pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$', maxLength: 63}
     api:
       name: name
@@ -286,8 +287,8 @@ components:
         version:
           type: string
           description: The version its app serves, v1 when empty; its contract is read from /apis/<name>/<version>/-/openapi.json.
-        platform: {type: string, readOnly: true, description: Kayra's platform.}
-        region: {type: string, readOnly: true, description: Kayra's region.}
+        platform: {type: string, readOnly: true, description: Kayra's platform., x-infrapi-terraform: {stable: true}}
+        region: {type: string, readOnly: true, description: Kayra's region., x-infrapi-terraform: {stable: true}}
         active: {type: boolean, description: Whether it is open.}
         upstream: {type: boolean, description: Whether it calls other APIs.}
         downstream: {type: boolean, description: Whether other APIs call it.}
@@ -318,9 +319,10 @@ components:
         uid:
           type: string
           readOnly: true
+          x-infrapi-terraform: {stable: true}
           description: Set at creation, kept by every write; the API's tokens carry it.
         identity: {$ref: '#/components/schemas/ApiIdentity'}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
         updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     ApiRegistrationRef:
@@ -440,5 +442,5 @@ components:
         current_sync_id: {type: string, readOnly: true, description: The API's sync_id it was last reconciled to.}
         expected_sync_id: {type: string, readOnly: true, description: The API's current sync_id.}
         synced: {type: boolean, readOnly: true, description: Whether it is active and at the API's sync_id.}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
         updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}

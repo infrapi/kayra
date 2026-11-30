@@ -281,6 +281,7 @@ paths:
         default: {$ref: '#/components/responses/Problem'}
     post:
       operationId: createGroup
+      x-infrapi-terraform: {defaults: [metadata, metadata.namespace]}
       tags: ['Groups']
       summary: Create a namespace group, or replace the one of that name.
       requestBody:
@@ -351,6 +352,7 @@ paths:
         default: {$ref: '#/components/responses/Problem'}
     post:
       operationId: createRole
+      x-infrapi-terraform: {defaults: [metadata, metadata.namespace]}
       tags: ['Roles']
       summary: Create a namespace role, or replace the one of that name.
       requestBody:
@@ -421,6 +423,7 @@ paths:
         default: {$ref: '#/components/responses/Problem'}
     post:
       operationId: createRoleBinding
+      x-infrapi-terraform: {defaults: [metadata, metadata.namespace]}
       tags: ['Role bindings']
       summary: Create a namespace role binding, or replace the one of that name.
       requestBody:
@@ -491,6 +494,7 @@ paths:
         default: {$ref: '#/components/responses/Problem'}
     post:
       operationId: createServiceAccount
+      x-infrapi-terraform: {defaults: [metadata, metadata.namespace]}
       tags: ['Service accounts']
       summary: Create a service account, or replace the one of that name.
       requestBody:
@@ -631,7 +635,7 @@ components:
       name: namespace
       in: path
       required: true
-      description: The namespace.
+      description: The namespace it lives in.
       schema: {type: string, pattern: '^[a-z0-9]([-a-z0-9]*[a-z0-9])?$', maxLength: 63}
     group:
       name: group
@@ -770,7 +774,7 @@ components:
           type: array
           description: Registered APIs, by group, calling with their own identity; exact names.
           items: {type: string}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
         updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     Rule:
@@ -802,7 +806,7 @@ components:
           type: array
           description: What it grants.
           items: {$ref: '#/components/schemas/Rule'}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
         updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     RoleBinding:
@@ -818,7 +822,7 @@ components:
           type: array
           description: The groups, by name.
           items: {type: string}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
         updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     ServiceAccount:
@@ -834,13 +838,14 @@ components:
         uid:
           type: string
           readOnly: true
+          x-infrapi-terraform: {stable: true}
           description: Set at creation; its tokens carry it, so a deleted one's are refused.
         jwks: {$ref: '#/components/schemas/JWKS'}
         federated_credentials:
           type: array
           description: Platforms' identity tokens trusted as it, a CI job's say.
           items: {$ref: '#/components/schemas/FederatedCredential'}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
         updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     ServiceAccountTokenRequest:
@@ -880,18 +885,18 @@ components:
       description: A user's personal access token.
       required: [name]
       properties:
-        id: {type: string, readOnly: true, description: Its id.}
+        id: {type: string, readOnly: true, description: Its id., x-infrapi-terraform: {stable: true}}
         name: {type: string, description: 'What it is for, laptop: 64 characters at most.', maxLength: 64}
-        user: {type: string, readOnly: true, description: Its user.}
+        user: {type: string, readOnly: true, description: Its user., x-infrapi-terraform: {stable: true}}
         expires_in:
           type: string
           writeOnly: true
           description: 'Its lifetime, a duration: 720h; Kayra''s default when empty.'
         scope: {$ref: '#/components/schemas/TokenScope'}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created.}
-        expires_at: {type: string, format: date-time, readOnly: true, description: When it expires.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
+        expires_at: {type: string, format: date-time, readOnly: true, description: When it expires., x-infrapi-terraform: {stable: true}}
         last_used_at: {type: string, format: date-time, readOnly: true, description: When it was last used.}
-        token: {type: string, readOnly: true, description: 'Its secret, at its creation only.'}
+        token: {type: string, readOnly: true, description: 'Its secret, at its creation only.', x-infrapi-terraform: {stable: true, sensitive: true}}
 
     CheckRequest:
       type: object
