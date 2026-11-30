@@ -132,7 +132,7 @@ internal/config      kayra.yaml loading and validation
 internal/store       etcd/local key-value abstraction, Watch
 internal/crypto      PAT keypair, PAT encryption, self-signing keys, self-JWT
 internal/oidc        discovery/JWKS fetch+cache, Kayra's own discovery endpoint
-internal/discovery   /.well-known/kayra.json, what infrapi/lib and infrapi-cli discover
+internal/discovery   /.well-known/kayra.json, what infrapi/kut and infrapi-cli discover
 internal/authn       bearer token verification, user id resolution
 internal/authz       LDAP/dev-local directory resolution, resolved-user cache
 internal/oauth2server the authorization server: tokens of Kayra's own, for infrapi-cli and MCP clients

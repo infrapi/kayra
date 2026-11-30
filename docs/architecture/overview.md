@@ -25,7 +25,7 @@ request → middleware.Authenticator → rbac (cluster, namespace) → route han
 One `kayra.yaml`, two things resolved from it:
 
 - `app:` — flattened by `config.AppConfig.ToVariables` and handed to
-  [infrapi/lib](https://infrapi.github.io/lib/)'s own
+  [infrapi/kut](https://infrapi.github.io/kut/)'s own
   `libconfig.NewConfigFromMap`/`GetAppConfig`, which still owns the
   `INFRAPI_APP_*` validation rules (required fields, `oneof`/`fqdn`/
   `http_url`/`hostname_port`): name, platform, region, listen address.

@@ -64,7 +64,7 @@ in the same cloud account, unless the API separates them:
   create what the namespace needs of its own: an account, a VPC, a DNS
   zone.
 - **The namespace from the URL, never from the body:** an API built on
-  infrapi/lib reads the namespace a request acts in from its path, the one
+  infrapi/kut reads the namespace a request acts in from its path, the one
   Kayra authorized.
 
 For hard multi-tenancy, check each API's data plane: shared hosts, shared

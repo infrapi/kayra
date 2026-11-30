@@ -4,7 +4,7 @@ import (
 	"bytes"
 	"strings"
 
-	"github.com/infrapi/lib/pkg/server"
+	"github.com/infrapi/kut/pkg/server"
 )
 
 // contractDomain is the domain the contracts are written for.

@@ -200,7 +200,7 @@ On top of the roles:
   [report events](../events.md) about its own objects.
 - **A registration's `allowed_namespaces`** keeps other namespaces out.
 
-An app built on infrapi/lib asks Kayra's `/check` for each request; `infrapi-cli
+An app built on infrapi/kut asks Kayra's `/check` for each request; `infrapi-cli
 auth can-i` asks the same question. Every decision is in the
 [audit](../audit.md). See [RBAC & auth](rbac-and-auth.md) for the model, and
 [Multi-tenancy](../multi-tenancy.md) for sharing the platform between teams.

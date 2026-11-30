@@ -1,6 +1,6 @@
 # Kayra's rbac API, the authorization group, version v1: the RBAC (cluster and namespace
 # groups, roles and role bindings), the namespaces' service accounts, the
-# personal access tokens, and /check, which every app built on infrapi/lib
+# personal access tokens, and /check, which every app built on infrapi/kut
 # asks. Served at /apis/authorization.<api_domain>/v1: written for the
 # domain infrapi.io, Kayra serves it under its own (app.api_domain), the
 # contract rewritten.
@@ -22,7 +22,7 @@ security:
 
 tags:
   - name: Check
-    description: "Whether the caller may do a request: what every app built on infrapi/lib asks."
+    description: "Whether the caller may do a request: what every app built on infrapi/kut asks."
   - name: Cluster groups
     description: "Who, on the cluster: global when metadata.namespace is empty, managing a namespace otherwise."
   - name: Cluster roles
@@ -45,7 +45,7 @@ paths:
     post:
       operationId: check
       tags: ['Check']
-      summary: Whether the caller may do a request, as an app built on infrapi/lib asks.
+      summary: Whether the caller may do a request, as an app built on infrapi/kut asks.
       description: >-
         The caller is the request's own token. A request in no namespace is
         decided on the cluster RBAC; one in a namespace, on its membership,
@@ -683,7 +683,7 @@ components:
   schemas:
     Problem:
       type: object
-      description: An error, as infrapi/lib renders it.
+      description: An error, as infrapi/kut renders it.
       required: [status, title]
       properties:
         status: {type: integer, description: The HTTP status.}
@@ -894,7 +894,7 @@ components:
 
     CheckRequest:
       type: object
-      description: A request an app received, as infrapi/lib takes it apart.
+      description: A request an app received, as infrapi/kut takes it apart.
       required: [api, resource, verb]
       properties:
         namespace: {type: string, description: Its namespace; empty for a cluster-scoped resource.}

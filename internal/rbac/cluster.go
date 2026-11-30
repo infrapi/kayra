@@ -5,11 +5,11 @@ import (
 	"net/http"
 	"strings"
 
-	"github.com/infrapi/lib/pkg/auth"
+	"github.com/infrapi/kut/pkg/auth"
 
 	"github.com/infrapi/kayra/internal/identity"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // The cluster scope: resources in no namespace, Kayra's own (namespaces,
@@ -91,7 +91,7 @@ func (r *Repository) AuthorizeCluster(userID string, callerGroups []string, api,
 	return false, fmt.Sprintf("your cluster roles grant api %q, but not %q on %q", api, verb, resource), nil
 }
 
-// ClusterRequest is a cluster-scoped request taken apart as infrapi/lib's
+// ClusterRequest is a cluster-scoped request taken apart as infrapi/kut's
 // auth does it: /apis/<api>/<version>/<resource...>, resource its names
 // joined, verb from the method and whether the path ends on an id.
 func ClusterRequest(path, method string) (api, resource, verb string, err error) {
@@ -191,12 +191,12 @@ const (
 // checkGrant refuses a role, or a binding to it, that grants what the
 // caller does not hold (have), unless have grants verb (escalate or bind)
 // on resource of the authorization API.
-func checkGrant(have, want []Rule, resource, verb, origin string) *liberrors.Error {
+func checkGrant(have, want []Rule, resource, verb, origin string) *kuterrors.Error {
 	if Allows(have, AuthorizationAPI, resource, verb) {
 		return nil
 	}
 	if missing := Uncovered(have, want); missing != "" {
-		return liberrors.New(http.StatusForbidden, origin, "it grants %s, which you do not hold", missing).
+		return kuterrors.New(http.StatusForbidden, origin, "it grants %s, which you do not hold", missing).
 			WithSolution("grant only what you hold, or ask for %q on %s", verb, resource)
 	}
 	return nil

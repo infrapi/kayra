@@ -8,17 +8,17 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	infraerrors "github.com/infrapi/lib/pkg/errors"
-	"github.com/infrapi/lib/pkg/server"
+	infraerrors "github.com/infrapi/kut/pkg/errors"
+	"github.com/infrapi/kut/pkg/server"
 
 	"github.com/infrapi/kayra/api"
 )
 
 // Handlers are the API's operations, one method per operationId of its
-// contracts. An error is answered as infrapi/lib renders it: an
-// infrapi/lib/pkg/errors error with its status, any other a 500.
+// contracts. An error is answered as infrapi/kut renders it: an
+// infrapi/kut/pkg/errors error with its status, any other a 500.
 type Handlers interface {
-	// Check: Whether the caller may do a request, as an app built on infrapi/lib asks.
+	// Check: Whether the caller may do a request, as an app built on infrapi/kut asks.
 	Check(ctx context.Context, body api.CheckRequest) (api.CheckResponse, error)
 	// ListClusterGroups: The cluster groups.
 	ListClusterGroups(ctx context.Context) ([]api.Group, error)

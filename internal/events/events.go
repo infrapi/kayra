@@ -1,5 +1,5 @@
 // Package events serves events.<domain>: what happened to the APIs'
-// resources, as Kubernetes' events.k8s.io. The APIs report them (infrapi/lib's
+// resources, as Kubernetes' events.k8s.io. The APIs report them (infrapi/kut's
 // recorder), Kayra keeps them in etcd for events.ttl after they were last
 // seen, and serves them to whoever the namespace's RBAC lets read them.
 // Best effort: unlike the audit, an event may be lost.

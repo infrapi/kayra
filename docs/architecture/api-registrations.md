@@ -9,7 +9,7 @@ weight: 30
 An `ApiRegistration` declares that an API group exists, scoped to this
 deployment's own platform+region — "vault.infrapi.io", "pki.infrapi.io", "compute.infrapi.io". Kayra
 **never implements the API it names**: whatever team owns it runs its
-own service (using `infrapi/lib`, like any other app, to ask Kayra's
+own service (using `infrapi/kut`, like any other app, to ask Kayra's
 own `/apis/authorization.<domain>/v1/check` for RBAC) and is notified
 of changes through [`Reconciler`](subscriptions.md#reconciler) —
 agnostic of however that team's own API gateway (APISIX, Envoy, Kong,
@@ -254,7 +254,7 @@ can't silently finish or restart one.
 ## OpenAPI spec
 
 Kayra knows nothing about the app behind a registration, so it learns what
-the app serves from the app itself. Every `infrapi/lib` app serves its route
+the app serves from the app itself. Every `infrapi/kut` app serves its route
 table as an OpenAPI document under its group's root,
 `/apis/<api>/<version>/-/openapi.json`, beside its health, metrics and docs.
 `<version>` is the registration's `version`, `v1` unless set: a registration

@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // subscriptionResponse is what every subscription handler returns.
@@ -56,12 +56,12 @@ func buildSubscriptionResponse(repo *Repository, sub Subscription, deploymentPla
 // this deployment's own platform+region — the legacy Postgres model
 // enforced neither existence (no real FK) nor a real check beyond
 // string parsing on State.
-func validateSubscription(repo *Repository, sub Subscription, deploymentPlatform, deploymentRegion string) *liberrors.Error {
+func validateSubscription(repo *Repository, sub Subscription, deploymentPlatform, deploymentRegion string) *kuterrors.Error {
 	if sub.ApiName == "" {
-		return liberrors.New(http.StatusBadRequest, "catalog.Subscription", "api is required")
+		return kuterrors.New(http.StatusBadRequest, "catalog.Subscription", "api is required")
 	}
 	if !ValidSubscriptionState(sub.State) {
-		return liberrors.New(http.StatusBadRequest, "catalog.Subscription", "state %q is not one of init, success, error", sub.State)
+		return kuterrors.New(http.StatusBadRequest, "catalog.Subscription", "state %q is not one of init, success, error", sub.State)
 	}
 	if !IsLongApiName(sub.ApiName) {
 		msg := "api %q must be the api's long name, e.g. \"compute.infrapi.io\""
@@ -70,7 +70,7 @@ func validateSubscription(repo *Repository, sub Subscription, deploymentPlatform
 			msg = "api %q is a short name: subscribe with its long name %q"
 			args = append(args, reg.Name)
 		}
-		return liberrors.New(http.StatusBadRequest, "catalog.Subscription", msg, args...)
+		return kuterrors.New(http.StatusBadRequest, "catalog.Subscription", msg, args...)
 	}
 	if _, err := repo.GetClusterApiRegistration(deploymentPlatform, deploymentRegion, sub.ApiName); err != nil {
 		return notFoundOrInternal(err, "catalog.Subscription", "api registration %q not found in %s/%s", sub.ApiName, deploymentPlatform, deploymentRegion)

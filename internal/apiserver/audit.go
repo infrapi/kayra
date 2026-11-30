@@ -9,10 +9,10 @@ import (
 	"github.com/infrapi/kayra/internal/audit"
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/middleware"
-	libapi "github.com/infrapi/lib/pkg/api"
-	libauth "github.com/infrapi/lib/pkg/auth"
-	liberrors "github.com/infrapi/lib/pkg/errors"
-	libserver "github.com/infrapi/lib/pkg/server"
+	kutapi "github.com/infrapi/kut/pkg/api"
+	kutauth "github.com/infrapi/kut/pkg/auth"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
+	kutserver "github.com/infrapi/kut/pkg/server"
 )
 
 // Option adjusts what Build builds.
@@ -62,7 +62,7 @@ func auditRequests(auditor *audit.Auditor, roots []string, check, quiet string) 
 func requestRecord(c *gin.Context) audit.Record {
 	status := c.Writer.Status()
 	r := audit.Record{
-		Stage: audit.StageRequest, RequestID: c.GetHeader(libserver.RequestIDHeader), SourceIP: c.ClientIP(),
+		Stage: audit.StageRequest, RequestID: c.GetHeader(kutserver.RequestIDHeader), SourceIP: c.ClientIP(),
 		UserAgent: c.Request.UserAgent(), Status: status,
 		Allowed: status != http.StatusUnauthorized && status != http.StatusForbidden,
 	}
@@ -71,24 +71,24 @@ func requestRecord(c *gin.Context) audit.Record {
 	}
 	if !r.Allowed {
 		// a gin middleware's refusal, or a generated handler's (server.AbortError)
-		var e *liberrors.Error
+		var e *kuterrors.Error
 		if err, ok := httpapi.Failure(c); ok {
 			r.Reason = err.Message
-		} else if liberrors.As(libserver.ErrorOf(c), &e) {
+		} else if kuterrors.As(kutserver.ErrorOf(c), &e) {
 			r.Reason = e.Message
 		}
 	}
 	rest := strings.Trim(strings.TrimPrefix(c.Request.URL.Path, "/oauth2/"), "/")
 	r.API = "oauth2"
-	if p, err := libapi.Parse(c.Request.URL.Path); err == nil {
+	if p, err := kutapi.Parse(c.Request.URL.Path); err == nil {
 		r.API, r.Namespace, rest = p.API, p.Namespace, p.Resource
 	}
-	resource, hasID, err := libauth.ParseResource(rest)
+	resource, hasID, err := kutauth.ParseResource(rest)
 	if err != nil {
 		resource = rest
 	}
 	r.Resource = resource
-	r.Verb, _ = libauth.VerbFor(c.Request.Method, hasID)
+	r.Verb, _ = kutauth.VerbFor(c.Request.Method, hasID)
 	if segs := strings.Split(rest, "/"); len(segs) >= 2 {
 		if len(segs)%2 == 0 {
 			r.Name = segs[len(segs)-1]

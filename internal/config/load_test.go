@@ -63,7 +63,7 @@ authorizations:
 
 // TestLoadParsesAppBlock confirms the app: block round-trips into
 // Config.App, and that ToVariables flattens it into the exact
-// INFRAPI_APP_* keys infrapi/lib's libconfig.NewConfigFromMap expects
+// INFRAPI_APP_* keys infrapi/kut's kutconfig.NewConfigFromMap expects
 // (see getting-started.md's former dotenv file, now folded into this
 // same YAML config instead).
 func TestLoadParsesAppBlock(t *testing.T) {

@@ -23,8 +23,8 @@ import (
 	"github.com/infrapi/kayra/internal/identity"
 	"github.com/infrapi/kayra/internal/oidc"
 	"github.com/infrapi/kayra/internal/store"
-	libauth "github.com/infrapi/lib/pkg/auth"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kutauth "github.com/infrapi/kut/pkg/auth"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // contextKey is the gin context key the resolved AuthContext is stored
@@ -125,17 +125,17 @@ func (a *Authenticator) Middleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
 		token, err := extractBearer(c.GetHeader("Authorization"))
 		if err != nil {
-			httpapi.Fail(c, liberrors.New(http.StatusUnauthorized, "middleware.Authenticate", "%s", err))
+			httpapi.Fail(c, kuterrors.New(http.StatusUnauthorized, "middleware.Authenticate", "%s", err))
 			return
 		}
 
 		ac, err := a.Resolve(token)
 		if err != nil {
-			httpapi.Fail(c, liberrors.Wrap(err, http.StatusUnauthorized, "middleware.Authenticate", ""))
+			httpapi.Fail(c, kuterrors.Wrap(err, http.StatusUnauthorized, "middleware.Authenticate", ""))
 			return
 		}
 		if !scopeAllows(ac.Scope, c.Request) {
-			httpapi.Fail(c, liberrors.New(http.StatusForbidden, "middleware.Authenticate", "%s %s: outside the token's scope", c.Request.Method, c.Request.URL.Path).
+			httpapi.Fail(c, kuterrors.New(http.StatusForbidden, "middleware.Authenticate", "%s %s: outside the token's scope", c.Request.Method, c.Request.URL.Path).
 				WithSolution("use a token whose scope covers it, or log in"))
 			return
 		}
@@ -354,11 +354,11 @@ func scopeAllows(scope *gcrypto.PatScope, r *http.Request) bool {
 	if resource[0] == "namespaces" && len(resource) > 2 {
 		resource = resource[2:]
 	}
-	_, hasID, err := libauth.ParseResource(strings.Join(resource, "/"))
+	_, hasID, err := kutauth.ParseResource(strings.Join(resource, "/"))
 	if err != nil {
 		return false
 	}
-	verb, err := libauth.VerbFor(r.Method, hasID)
+	verb, err := kutauth.VerbFor(r.Method, hasID)
 	return err == nil && scope.Allows(api, verb)
 }
 

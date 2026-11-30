@@ -7,8 +7,8 @@ import (
 	uuid "github.com/hashicorp/go-uuid"
 
 	"github.com/infrapi/kayra/internal/identity"
-	libapi "github.com/infrapi/lib/pkg/api"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kutapi "github.com/infrapi/kut/pkg/api"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // subscriptionSyncStatus is one active subscriber's sync state within
@@ -45,26 +45,26 @@ type apiRegistrationStatusResponse struct {
 // Server always stamps them from this instance's
 // own deployment config before validateApiRegistration ever sees reg,
 // never from caller input.
-func validateApiRegistration(repo *Repository, reg ApiRegistration) *liberrors.Error {
+func validateApiRegistration(repo *Repository, reg ApiRegistration) *kuterrors.Error {
 	if reg.Name == "" {
-		return liberrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "name is required")
+		return kuterrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "name is required")
 	}
 	if !IsLongApiName(reg.Name) {
-		return liberrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "name %q must be the api's long name, a lowercase DNS name such as \"compute.infrapi.io\"", reg.Name)
+		return kuterrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "name %q must be the api's long name, a lowercase DNS name such as \"compute.infrapi.io\"", reg.Name)
 	}
-	if err := (libapi.Group{Name: reg.Name, Version: reg.Version}).Validate(); err != nil {
-		return liberrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "version %q must be like v1 or v2beta1", reg.Version)
+	if err := (kutapi.Group{Name: reg.Name, Version: reg.Version}).Validate(); err != nil {
+		return kuterrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "version %q must be like v1 or v2beta1", reg.Version)
 	}
 	if reg.ShortName != "" {
 		if !IsShortApiName(reg.ShortName) {
-			return liberrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "short_name %q must be a single lowercase DNS label such as \"compute\"", reg.ShortName)
+			return kuterrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "short_name %q must be a single lowercase DNS label such as \"compute\"", reg.ShortName)
 		}
 		other, found, err := repo.findByShortName(reg.Platform, reg.Region, reg.ShortName)
 		if err != nil {
-			return liberrors.Wrap(err, http.StatusInternalServerError, "catalog.ApiRegistration", "")
+			return kuterrors.Wrap(err, http.StatusInternalServerError, "catalog.ApiRegistration", "")
 		}
 		if found && other.Name != reg.Name {
-			return liberrors.New(http.StatusConflict, "catalog.ApiRegistration", "short_name %q is already used by api registration %q", reg.ShortName, other.Name)
+			return kuterrors.New(http.StatusConflict, "catalog.ApiRegistration", "short_name %q is already used by api registration %q", reg.ShortName, other.Name)
 		}
 	}
 	if id := reg.Identity; id != nil {
@@ -75,11 +75,11 @@ func validateApiRegistration(repo *Repository, reg ApiRegistration) *liberrors.E
 			}
 		}
 		if forms != 1 || (id.JWKSFrom != "" && id.JWKSFrom != JWKSFromSpec) {
-			return liberrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "identity: one of jwks_from (\"spec\"), jwks or federated_credentials").
+			return kuterrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "identity: one of jwks_from (\"spec\"), jwks or federated_credentials").
 				WithSolution(`{"identity": {"jwks_from": "spec"}}: the app serves its public keys at -/jwks.json`)
 		}
 		if err := identity.CheckCredentials(id.JWKS, id.FederatedCredentials, repo.TrustedIssuer); err != nil {
-			e := liberrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "identity.%s", err)
+			e := kuterrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "identity.%s", err)
 			if errors.Is(err, identity.ErrUntrustedIssuer) {
 				e = e.WithSolution("ask Kayra's admin to add it to federation.issuers")
 			}
@@ -88,7 +88,7 @@ func validateApiRegistration(repo *Repository, reg ApiRegistration) *liberrors.E
 	}
 	for _, dep := range reg.DependsOn {
 		if dep.Platform == "" || dep.Region == "" || dep.Name == "" {
-			return liberrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "depends_on entries require platform, region and name")
+			return kuterrors.New(http.StatusBadRequest, "catalog.ApiRegistration", "depends_on entries require platform, region and name")
 		}
 		if _, err := repo.GetClusterApiRegistration(dep.Platform, dep.Region, dep.Name); err != nil {
 			return notFoundOrInternal(err, "catalog.ApiRegistration", "depends_on api registration %s/%s/%s not found", dep.Platform, dep.Region, dep.Name)

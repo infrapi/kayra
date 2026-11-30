@@ -1,6 +1,6 @@
 ---
 title: discovery
-description: Serves Kayra's discovery document, /.well-known/kayra.json — its API domain, built-in groups and endpoints — for infrapi/lib and infrapi-cli.
+description: Serves Kayra's discovery document, /.well-known/kayra.json — its API domain, built-in groups and endpoints — for infrapi/kut and infrapi-cli.
 weight: 65
 ---
 
@@ -51,7 +51,7 @@ lists them all.
 
 Its readers:
 
-- [infrapi/lib](https://github.com/infrapi/lib)'s `auth.Client`, which
+- [infrapi/kut](https://github.com/infrapi/kut)'s `auth.Client`, which
   finds the check endpoint `RequireAccess` asks there;
 - `infrapi-cli`, for `auth can-i`'s check endpoint and to tell Kayra's own
   groups from other APIs (see [cli](https://infrapi.github.io/cli/commands/#can-i)).

@@ -305,7 +305,7 @@ what is granted is covered only by a `*` in what is held.
 
 ## Authorizing other apps' requests
 
-Any app built on `infrapi/lib` exposing routes shaped
+Any app built on `infrapi/kut` exposing routes shaped
 `/apis/compute.infrapi.io/v1/namespaces/:namespace/<resource>` can
 authorize a request against **that namespace's own**
 `Group`/`Role`/`RoleBinding` objects (the ones its admins create at
@@ -377,7 +377,7 @@ HTTP methods (`list`/`get` for `GET`, `create` for `POST`, `update` for
 `PUT`, `patch` for `PATCH`, `delete` for `DELETE`), and a sub-resource
 action is just part of `Resource` (`PATCH .../vm/:id/reboot` → resource
 `"vm/reboot"`, verb `"patch"`) — both parsed client-side by
-`infrapi/lib`'s `pkg/auth`, since that rule needs no Kayra-specific
+`infrapi/kut`'s `pkg/auth`, since that rule needs no Kayra-specific
 knowledge. The actual decision —
 [`rbac.Repository.Authorize`](../../packages/rbac.md#authorize) — stays
 server-side: it's the same group→role→rolebinding evaluation

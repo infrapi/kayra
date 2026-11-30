@@ -79,7 +79,7 @@ on.
 
 - **On Kayra's own routes:** a request outside the scope gets a 403.
 - **In `/check`:** the scope is applied to the request being checked. An app
-  built on infrapi/lib therefore refuses, with
+  built on infrapi/kut therefore refuses, with
   `your token's scope does not grant …`, a request your roles would allow.
 - **Always allowed:** `/oauth2/userinfo` and the discovery, `GET /apis`.
   Anything else outside `/apis` is refused, sessions included.

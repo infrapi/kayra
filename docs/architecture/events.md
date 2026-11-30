@@ -10,8 +10,8 @@ Kayra serves `events.infrapi.io`: what happened to the APIs' resources, a VM
 created, a reboot that failed. It works like Kubernetes' events:
 
 - **The APIs report them**, each with its [own identity](auth/api-identity.md). An
-  app built on infrapi/lib records one for every write it serves, and its
-  workers record more ([lib's events package](https://infrapi.github.io/lib/packages/events/)).
+  app built on infrapi/kut records one for every write it serves, and its
+  workers record more ([Kut's events package](https://infrapi.github.io/kut/packages/events/)).
 - **Kayra keeps them in etcd for `events.ttl`**, a week by default, counted
   from the last time each was seen.
 - **A namespace's readers read them** with `infrapi-cli get events`.
@@ -136,7 +136,7 @@ curl -s -X POST https://kayra.example.com/apis/events.infrapi.io/v1/namespaces/c
        "type": "Normal", "reason": "VMRebooted", "reporting_controller": "compute-worker"}'
 ```
 
-The body is one event, or `{"items": [...]}`, 100 at most. infrapi/lib's
+The body is one event, or `{"items": [...]}`, 100 at most. infrapi/kut's
 recorder sends them in batches.
 
 - **Series:** the same event seen again is not reported again. Its reporter

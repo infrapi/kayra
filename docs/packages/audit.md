@@ -36,8 +36,8 @@ defer sink.Close(ctx)                          // the api backend sends what is 
 - **Where it is written:** `/check` (`rbac.Server.Check`) after
   each decision, and `apiserver`'s middleware on Kayra's own groups and
   `/oauth2/sessions`, once served. The error a denial answered comes from
-  `httpapi.Failure` (a gin middleware's) or infrapi/lib's `server.ErrorOf`
+  `httpapi.Failure` (a gin middleware's) or infrapi/kut's `server.ErrorOf`
   (a generated handler's).
 - **Metrics:** `kayra_audit_records_total{backend}`,
   `kayra_audit_dropped_total{reason}`, `kayra_audit_send_errors_total`, in the
-  default Prometheus registry that lib's `-/metrics` serves.
+  default Prometheus registry that Kut's `-/metrics` serves.

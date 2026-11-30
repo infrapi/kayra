@@ -20,7 +20,7 @@ import (
 	"github.com/infrapi/kayra/internal/identity"
 	"github.com/infrapi/kayra/internal/oidc"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // CatalogAPI and SystemAPI name this package's two API groups,
@@ -62,7 +62,7 @@ type ApiRegistrationRef struct {
 // platform+region (e.g. "vault", "pki" in "sandbox"/"eu-west-1"),
 // ported from the legacy Postgres "stacks" table. Kayra never serves
 // the API it names itself — whatever team owns it implements it as its
-// own service (using infrapi/lib, like any other app, to ask Kayra's
+// own service (using infrapi/kut, like any other app, to ask Kayra's
 // own /apis/authorization.<domain>/v1/check for RBAC) and is notified
 // of changes through Reconciler, agnostic of however that team's own
 // API gateway (APISIX, Envoy, Kong, ...) actually routes to it.
@@ -253,10 +253,10 @@ type Namespace struct {
 }
 
 // Allows refuses a namespace reg's AllowedNamespaces leaves out.
-func (reg ApiRegistration) Allows(namespace string) *liberrors.Error {
+func (reg ApiRegistration) Allows(namespace string) *kuterrors.Error {
 	if len(reg.AllowedNamespaces) == 0 || slices.Contains(reg.AllowedNamespaces, namespace) {
 		return nil
 	}
-	return liberrors.New(http.StatusForbidden, "catalog.ApiRegistration", "api %q is not open to namespace %q", reg.Name, namespace).
+	return kuterrors.New(http.StatusForbidden, "catalog.ApiRegistration", "api %q is not open to namespace %q", reg.Name, namespace).
 		WithSolution("ask the owner of api %q, %s, to add %q to its allowed_namespaces", reg.Name, reg.Owner, namespace)
 }

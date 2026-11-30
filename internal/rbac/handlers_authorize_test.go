@@ -9,7 +9,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 func postCheck(engine *gin.Engine) *httptest.ResponseRecorder {
@@ -30,20 +30,20 @@ func TestAuthorizeRouteOrder(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 
 	var calls []string
-	prechecks := func(nsErr, apiErr *liberrors.Error) Prechecks {
+	prechecks := func(nsErr, apiErr *kuterrors.Error) Prechecks {
 		return Prechecks{
-			Namespace: func(string) *liberrors.Error { calls = append(calls, "namespace"); return nsErr },
-			Api:       func(string, string) *liberrors.Error { calls = append(calls, "api"); return apiErr },
+			Namespace: func(string) *kuterrors.Error { calls = append(calls, "namespace"); return nsErr },
+			Api:       func(string, string) *kuterrors.Error { calls = append(calls, "api"); return apiErr },
 		}
 	}
-	forbidden := liberrors.New(http.StatusForbidden, "test", "namespace \"core\" is not subscribed to api \"compute.infrapi.io\"")
-	missing := liberrors.New(http.StatusNotFound, "test", "namespace \"core\" not found")
+	forbidden := kuterrors.New(http.StatusForbidden, "test", "namespace \"core\" is not subscribed to api \"compute.infrapi.io\"")
+	missing := kuterrors.New(http.StatusNotFound, "test", "namespace \"core\" not found")
 
 	cases := []struct {
 		desc      string
 		member    bool
-		nsErr     *liberrors.Error
-		apiErr    *liberrors.Error
+		nsErr     *kuterrors.Error
+		apiErr    *kuterrors.Error
 		wantCode  int
 		wantBody  string
 		wantCalls string

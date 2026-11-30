@@ -22,11 +22,11 @@ import (
 	gconfig "github.com/infrapi/kayra/internal/config"
 	gcrypto "github.com/infrapi/kayra/internal/crypto"
 	"github.com/infrapi/kayra/internal/middleware"
-	libconfig "github.com/infrapi/lib/pkg/config"
+	kutconfig "github.com/infrapi/kut/pkg/config"
 )
 
-func testAppConfig() *libconfig.AppConfig {
-	return &libconfig.AppConfig{
+func testAppConfig() *kutconfig.AppConfig {
+	return &kutconfig.AppConfig{
 		AppName:              "kayra-test",
 		AppPlatform:          "sandbox",
 		AppRegion:            "eu-west-1",
@@ -192,7 +192,7 @@ func TestAuthorizeCheckRoute(t *testing.T) {
 }
 
 // TestUnknownRouteIsProblemDetail confirms an unknown path gets the
-// same infrapi/lib problem+json body as every other error, not gin's
+// same infrapi/kut problem+json body as every other error, not gin's
 // plain-text "404 page not found".
 func TestUnknownRouteIsProblemDetail(t *testing.T) {
 	gin.SetMode(gin.TestMode)
@@ -280,7 +280,7 @@ func TestDiscoveryListsBuiltinGroups(t *testing.T) {
 	}
 }
 
-// TestOperationalEndpointsPerGroup confirms infrapi/lib's own -/
+// TestOperationalEndpointsPerGroup confirms infrapi/kut's own -/
 // endpoints are served under each of Kayra's groups, about that group's
 // routes, without a token, and no longer at the root.
 func TestOperationalEndpointsPerGroup(t *testing.T) {

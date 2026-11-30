@@ -2,7 +2,7 @@
 // YAML file naming the storage backend, the authentication providers and the
 // authorization backends, plus the app: block of shared INFRAPI_APP_*
 // bootstrap settings (see AppConfig.ToVariables). It is distinct from
-// infrapi/lib's pkg/config, which resolves those same INFRAPI_APP_* keys
+// infrapi/kut's pkg/config, which resolves those same INFRAPI_APP_* keys
 // once flattened — Kayra authors them in YAML here instead of a
 // separate dotenv file, and hands them off via NewConfigFromMap.
 package config
@@ -31,11 +31,11 @@ type Config struct {
 }
 
 // AppConfig is the app: block of the Kayra YAML file — the shared
-// INFRAPI_APP_* bootstrap settings every infrapi/lib service reads (see
-// infrapi/lib's own pkg/config), expressed here in YAML instead of a
+// INFRAPI_APP_* bootstrap settings every infrapi/kut service reads (see
+// infrapi/kut's own pkg/config), expressed here in YAML instead of a
 // separate dotenv file. ToVariables flattens it into the same
-// INFRAPI_APP_* keys libconfig.NewConfigFromMap expects, so this one
-// struct is the single place that config is authored; infrapi/lib's own
+// INFRAPI_APP_* keys kutconfig.NewConfigFromMap expects, so this one
+// struct is the single place that config is authored; infrapi/kut's own
 // validation (required fields, oneof/fqdn/http_url/hostname_port rules —
 // see its DefaultConfig) still applies once GetAppConfig resolves it.
 type AppConfig struct {
@@ -51,16 +51,16 @@ type AppConfig struct {
 	// internal/rbac and internal/catalog mount, and every Role.Rules
 	// entry an operator authors, is "<group>.<APIDomain>" (e.g.
 	// "authorization.<APIDomain>"), never a hardcoded domain. Not part
-	// of ToVariables: infrapi/lib has no notion of it, it's read
+	// of ToVariables: infrapi/kut has no notion of it, it's read
 	// directly by apiserver.Build. Empty falls back to "infrapi.io".
 	APIDomain string `yaml:"api_domain"`
 }
 
-// ToVariables flattens a into the INFRAPI_APP_* keys infrapi/lib's
-// libconfig.NewConfigFromMap expects — the same keys NewConfig would
+// ToVariables flattens a into the INFRAPI_APP_* keys infrapi/kut's
+// kutconfig.NewConfigFromMap expects — the same keys NewConfig would
 // have read from a dotenv file's INFRAPI_APP_NAME, etc. A field left
 // empty here is passed through as an empty string rather than omitted:
-// libconfig.Variables.GetString treats an absent and an empty value
+// kutconfig.Variables.GetString treats an absent and an empty value
 // identically (falling back to that key's own default, when it has
 // one), so there's no reason to distinguish them here.
 func (a AppConfig) ToVariables() map[string]string {
@@ -375,7 +375,7 @@ type ReconcilerConfig struct {
 	// GatewayURL is where every registered api is reachable, as
 	// <GatewayURL>/apis/<api>/... — the Reconciler fetches each one's
 	// OpenAPI spec from <GatewayURL>/apis/<api>/<version>/-/openapi.json
-	// (served by infrapi/lib under the api's root) whenever the registration's sync_id changes. The
+	// (served by infrapi/kut under the api's root) whenever the registration's sync_id changes. The
 	// spec is mandatory: with this unset, or an api whose spec can't be
 	// fetched, no sync to that sync_id can complete.
 	GatewayURL string `yaml:"gateway_url"`

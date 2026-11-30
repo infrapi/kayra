@@ -7,7 +7,7 @@ weight: 10
 # Kayra
 
 Kayra is the authentication, namespace creation and IAM policy service,
-built on [`infrapi/lib`](https://infrapi.github.io/lib/). Cluster-wide
+built on [`infrapi/kut`](https://infrapi.github.io/kut/). Cluster-wide
 **API registrations**, **namespaces** and the
 **subscriptions** linking them sit behind one bearer-auth and
 cluster-RBAC model, with a separate `kayra reconciler` process turning

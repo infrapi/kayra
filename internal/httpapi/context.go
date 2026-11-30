@@ -7,7 +7,7 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // Request is what a handler of the generated Handlers, which gets the
@@ -45,9 +45,9 @@ func RequestOf(ctx context.Context) *Request {
 	return &Request{Header: http.Header{}}
 }
 
-// Err is e as an error: nil when e is, never a nil *liberrors.Error in a
+// Err is e as an error: nil when e is, never a nil *kuterrors.Error in a
 // non-nil error.
-func Err(e *liberrors.Error) error {
+func Err(e *kuterrors.Error) error {
 	if e == nil {
 		return nil
 	}

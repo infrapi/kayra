@@ -13,7 +13,7 @@ import (
 	"github.com/infrapi/kayra/internal/identity"
 	"github.com/infrapi/kayra/internal/middleware"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // validateGroupMembers refuses a group naming Kayra's own identities
@@ -22,10 +22,10 @@ import (
 // service accounts' (a namespace group only), service accounts in a
 // cluster group, a service account name that is no DNS label, and an API
 // that is no API group.
-func validateGroupMembers(g Group, cluster bool, origin string) *liberrors.Error {
+func validateGroupMembers(g Group, cluster bool, origin string) *kuterrors.Error {
 	for _, u := range g.Users {
 		if identity.IsReserved(u) {
-			return liberrors.New(http.StatusBadRequest, origin, "users: %q: the %q prefix is Kayra's own", u, identity.Reserved).
+			return kuterrors.New(http.StatusBadRequest, origin, "users: %q: the %q prefix is Kayra's own", u, identity.Reserved).
 				WithSolution("name a service account in serviceaccounts, in a group of its own namespace, an API in apis")
 		}
 	}
@@ -34,22 +34,22 @@ func validateGroupMembers(g Group, cluster bool, origin string) *liberrors.Error
 			continue
 		}
 		if cluster || gr != identity.NamespaceServiceAccounts(g.Metadata.Namespace) {
-			return liberrors.New(http.StatusBadRequest, origin, "groups: %q: the only reserved group a group may name is its own namespace's service accounts', %q, in a namespace group",
+			return kuterrors.New(http.StatusBadRequest, origin, "groups: %q: the only reserved group a group may name is its own namespace's service accounts', %q, in a namespace group",
 				gr, identity.NamespaceServiceAccounts(g.Metadata.Namespace))
 		}
 	}
 	if cluster && len(g.ServiceAccounts) > 0 {
-		return liberrors.New(http.StatusBadRequest, origin, "serviceaccounts: a cluster group names none: a service account acts in its own namespace only").
+		return kuterrors.New(http.StatusBadRequest, origin, "serviceaccounts: a cluster group names none: a service account acts in its own namespace only").
 			WithSolution("name it in a group of its namespace")
 	}
 	for _, name := range g.ServiceAccounts {
 		if !identity.ValidName(name) {
-			return liberrors.New(http.StatusBadRequest, origin, "serviceaccounts: %q: a service account of the group's namespace, by name (a DNS label)", name)
+			return kuterrors.New(http.StatusBadRequest, origin, "serviceaccounts: %q: a service account of the group's namespace, by name (a DNS label)", name)
 		}
 	}
 	for _, api := range g.APIs {
 		if !identity.ValidAPIGroup(api) {
-			return liberrors.New(http.StatusBadRequest, origin, "apis: %q: an API by its group, exactly, like compute.infrapi.io", api)
+			return kuterrors.New(http.StatusBadRequest, origin, "apis: %q: an API by its group, exactly, like compute.infrapi.io", api)
 		}
 	}
 	return nil
@@ -82,12 +82,12 @@ type ServiceAccountTokens struct {
 
 // validateServiceAccount refuses unsound keys and federated credentials
 // (identity.CheckCredentials).
-func validateServiceAccount(sa ServiceAccount, tokens ServiceAccountTokens, origin string) *liberrors.Error {
+func validateServiceAccount(sa ServiceAccount, tokens ServiceAccountTokens, origin string) *kuterrors.Error {
 	err := identity.CheckCredentials(sa.JWKS, sa.FederatedCredentials, tokens.TrustedIssuer)
 	if err == nil {
 		return nil
 	}
-	e := liberrors.New(http.StatusBadRequest, origin, "%s", err)
+	e := kuterrors.New(http.StatusBadRequest, origin, "%s", err)
 	if errors.Is(err, identity.ErrUntrustedIssuer) {
 		e = e.WithSolution("ask Kayra's admin to add it to federation.issuers")
 	}
@@ -125,13 +125,13 @@ func (s *Server) CreateServiceAccount(ctx context.Context, namespace string, bod
 		return api.ServiceAccount{}, err
 	}
 	if !identity.ValidName(sa.Name) {
-		return api.ServiceAccount{}, liberrors.New(http.StatusBadRequest, origin, "name %q: a DNS label, lower case letters, digits and -", sa.Name)
+		return api.ServiceAccount{}, kuterrors.New(http.StatusBadRequest, origin, "name %q: a DNS label, lower case letters, digits and -", sa.Name)
 	}
 	if err := resolveNamespace(&sa.Metadata, namespace); err != nil {
 		return api.ServiceAccount{}, err
 	}
 	if _, err := s.repo.GetNamespaceServiceAccount(namespace, sa.Name); err == nil {
-		return api.ServiceAccount{}, liberrors.New(http.StatusConflict, origin, "service account %q exists in namespace %q", sa.Name, namespace)
+		return api.ServiceAccount{}, kuterrors.New(http.StatusConflict, origin, "service account %q exists in namespace %q", sa.Name, namespace)
 	} else if !errors.Is(err, store.ErrNotFound) {
 		return api.ServiceAccount{}, internal(err, origin)
 	}
@@ -221,7 +221,7 @@ func (s *Server) CreateServiceAccountToken(ctx context.Context, namespace, name 
 		return api.ServiceAccountToken{}, err
 	}
 	if tokens.Issuer == nil {
-		return api.ServiceAccountToken{}, liberrors.New(http.StatusNotImplemented, origin, "service account tokens need Kayra's authorization server").
+		return api.ServiceAccountToken{}, kuterrors.New(http.StatusNotImplemented, origin, "service account tokens need Kayra's authorization server").
 			WithSolution("set oauth2.enabled in Kayra's configuration")
 	}
 	sa, err := s.repo.GetNamespaceServiceAccount(namespace, name)
@@ -231,11 +231,11 @@ func (s *Server) CreateServiceAccountToken(ctx context.Context, namespace, name 
 	ttl := tokens.DefaultTTL
 	if body.ExpiresIn != "" {
 		if ttl, err = time.ParseDuration(body.ExpiresIn); err != nil || ttl <= 0 {
-			return api.ServiceAccountToken{}, liberrors.New(http.StatusBadRequest, origin, "expires_in %q: a duration, like 1h", body.ExpiresIn)
+			return api.ServiceAccountToken{}, kuterrors.New(http.StatusBadRequest, origin, "expires_in %q: a duration, like 1h", body.ExpiresIn)
 		}
 	}
 	if ttl > tokens.MaxTTL {
-		return api.ServiceAccountToken{}, liberrors.New(http.StatusBadRequest, origin, "expires_in %s: more than the %s a token may last", ttl, tokens.MaxTTL).
+		return api.ServiceAccountToken{}, kuterrors.New(http.StatusBadRequest, origin, "expires_in %s: more than the %s a token may last", ttl, tokens.MaxTTL).
 			WithSolution("ask for a new token when it expires; a CI gets one from its platform's identity")
 	}
 	audience := body.Audience
@@ -244,7 +244,7 @@ func (s *Server) CreateServiceAccountToken(ctx context.Context, namespace, name 
 	}
 	for _, a := range audience {
 		if !tokens.Issuer.AllowedResource(a) {
-			return api.ServiceAccountToken{}, liberrors.New(http.StatusBadRequest, origin, "audience %q: not one of the resources tokens are issued for (%v)", a, tokens.Issuer.Resources())
+			return api.ServiceAccountToken{}, kuterrors.New(http.StatusBadRequest, origin, "audience %q: not one of the resources tokens are issued for (%v)", a, tokens.Issuer.Resources())
 		}
 	}
 	token, expires, err := tokens.Issuer.IssueMachineToken(identity.ServiceAccount(namespace, name), sa.UID, identity.KindServiceAccount, slices.Clone(audience), ttl)

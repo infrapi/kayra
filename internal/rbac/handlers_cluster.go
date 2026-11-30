@@ -7,28 +7,28 @@ import (
 	"github.com/infrapi/kayra/api"
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // validateClusterRoleBinding checks that rb's role and every group it
 // references exist at the cluster scope and share rb's exact metadata —
 // "works only if region, platform and namespace match obviously."
-func validateClusterRoleBinding(repo *Repository, rb RoleBinding) *liberrors.Error {
+func validateClusterRoleBinding(repo *Repository, rb RoleBinding) *kuterrors.Error {
 	role, err := repo.GetClusterRole(rb.Role)
 	if err != nil {
-		return liberrors.Wrap(err, http.StatusNotFound, "rbac.ClusterRoleBinding", "role %q not found", rb.Role)
+		return kuterrors.Wrap(err, http.StatusNotFound, "rbac.ClusterRoleBinding", "role %q not found", rb.Role)
 	}
 	if !role.Metadata.SameScope(rb.Metadata) {
-		return liberrors.New(http.StatusConflict, "rbac.ClusterRoleBinding", "role %q metadata does not match binding metadata", rb.Role)
+		return kuterrors.New(http.StatusConflict, "rbac.ClusterRoleBinding", "role %q metadata does not match binding metadata", rb.Role)
 	}
 
 	for _, groupName := range rb.Groups {
 		g, err := repo.GetClusterGroup(groupName)
 		if err != nil {
-			return liberrors.Wrap(err, http.StatusNotFound, "rbac.ClusterRoleBinding", "group %q not found", groupName)
+			return kuterrors.Wrap(err, http.StatusNotFound, "rbac.ClusterRoleBinding", "group %q not found", groupName)
 		}
 		if !g.Metadata.SameScope(rb.Metadata) {
-			return liberrors.New(http.StatusConflict, "rbac.ClusterRoleBinding", "group %q metadata does not match binding metadata", groupName)
+			return kuterrors.New(http.StatusConflict, "rbac.ClusterRoleBinding", "group %q metadata does not match binding metadata", groupName)
 		}
 	}
 
@@ -82,7 +82,7 @@ func (s *Server) CreateClusterGroup(ctx context.Context, body api.Group) (api.Gr
 		return api.Group{}, err
 	}
 	if g.Name == "" {
-		return api.Group{}, liberrors.New(http.StatusBadRequest, origin, "name is required")
+		return api.Group{}, kuterrors.New(http.StatusBadRequest, origin, "name is required")
 	}
 	if err := validateGroupMembers(g, true, origin); err != nil {
 		return api.Group{}, err
@@ -165,7 +165,7 @@ func (s *Server) CreateClusterRole(ctx context.Context, body api.Role) (api.Role
 		return api.Role{}, err
 	}
 	if role.Name == "" {
-		return api.Role{}, liberrors.New(http.StatusBadRequest, origin, "name is required")
+		return api.Role{}, kuterrors.New(http.StatusBadRequest, origin, "name is required")
 	}
 	if err := s.grantCluster(ctx, role, "clusterroles", VerbEscalate, origin); err != nil {
 		return api.Role{}, err
@@ -248,7 +248,7 @@ func (s *Server) CreateClusterRoleBinding(ctx context.Context, body api.RoleBind
 		return api.RoleBinding{}, err
 	}
 	if rb.Name == "" || rb.Role == "" {
-		return api.RoleBinding{}, liberrors.New(http.StatusBadRequest, origin, "name and role are required")
+		return api.RoleBinding{}, kuterrors.New(http.StatusBadRequest, origin, "name and role are required")
 	}
 	if err := s.writeClusterRoleBinding(ctx, &rb, origin); err != nil {
 		return api.RoleBinding{}, err
@@ -310,7 +310,7 @@ func (s *Server) UpdateClusterRoleBinding(ctx context.Context, name string, body
 	}
 	rb.Name = name
 	if rb.Role == "" {
-		return api.RoleBinding{}, liberrors.New(http.StatusBadRequest, origin, "role is required")
+		return api.RoleBinding{}, kuterrors.New(http.StatusBadRequest, origin, "role is required")
 	}
 	if err := s.writeClusterRoleBinding(ctx, &rb, origin); err != nil {
 		return api.RoleBinding{}, err
@@ -335,9 +335,9 @@ func (s *Server) DeleteClusterRoleBinding(ctx context.Context, name string) erro
 // notFoundOrInternal turns a Repository Get error into a 404 when it is
 // store.ErrNotFound, or a 500 for anything else (a corrupt record, a
 // backend outage), always carrying origin/format/args as the detail.
-func notFoundOrInternal(err error, origin, format string, args ...any) *liberrors.Error {
+func notFoundOrInternal(err error, origin, format string, args ...any) *kuterrors.Error {
 	if err == store.ErrNotFound {
-		return liberrors.New(http.StatusNotFound, origin, format, args...)
+		return kuterrors.New(http.StatusNotFound, origin, format, args...)
 	}
-	return liberrors.Wrap(err, http.StatusInternalServerError, origin, format, args...)
+	return kuterrors.Wrap(err, http.StatusInternalServerError, origin, format, args...)
 }

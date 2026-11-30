@@ -13,7 +13,7 @@ import "github.com/infrapi/kayra/internal/rbac"
 Stores and serves the cluster- and namespace-scoped `Group`/`Role`/
 `RoleBinding` objects the spec's bootstrap flow describes, the check
 (`CanManageNamespaceRBAC`) that decides who can manage them, and the check
-(`Authorize`) any app built on `infrapi/lib` calls to decide what an
+(`Authorize`) any app built on `infrapi/kut` calls to decide what an
 already-authenticated caller may do against its own
 `/apis/compute.infrapi.io/v1/namespaces/:namespace/<resource>`-shaped routes.
 
@@ -135,7 +135,7 @@ private member, `d` (its `JWK` schema allows no other property).
 - **Authorize** — `POST /apis/authorization.infrapi.io/v1/check`,
   `Server.Check`, for any authenticated caller (any configured provider),
   never by `Allows` against that same api group — the general-purpose
-  decision endpoint any app built on `infrapi/lib` calls, deciding only
+  decision endpoint any app built on `infrapi/kut` calls, deciding only
   ever on behalf of the caller's own already-resolved identity, exactly
   like Kubernetes' `SelfSubjectAccessReview` needs no RBAC grant of its
   own — see [Authorize](#authorize).
@@ -216,7 +216,7 @@ them in) instead of the cluster's, and against an arbitrary `api` —
 that calling app's own full API group URN, e.g. "compute.infrapi.io",
 never the bare app name — instead of one of Kayra's own two fixed
 URNs. This is what backs `POST /apis/authorization.infrapi.io/v1/check`
-([`Server.Check`](#routes)) — the one call `infrapi/lib`'s
+([`Server.Check`](#routes)) — the one call `infrapi/kut`'s
 `pkg/auth` makes to authorize a request on behalf of any app built on
 top of it, without that app storing or evaluating RBAC rules itself.
 See
@@ -239,7 +239,7 @@ caller (`Caller(ctx, origin)`).
 
 `repo.AuthorizeClusterRequest(ctx)` decides a cluster-scoped request: its
 api, resource and verb are read from its path and method
-([`httpapi.RequestOf`](httpapi.md#context-and-conversion)) as infrapi/lib
+([`httpapi.RequestOf`](httpapi.md#context-and-conversion)) as infrapi/kut
 reads them (`ClusterRequest`), then decided by `ImplicitAPI` (the route's
 `name`) and `AuthorizeCluster` — what `/check` answers for the same request.
 

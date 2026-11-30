@@ -13,7 +13,7 @@ import "github.com/infrapi/kayra/internal/config"
 Loads and validates the Kayra YAML configuration file: the shared
 `app:` bootstrap block, the storage backend, authentication providers
 and authorization backends. Distinct from
-[infrapi/lib's own `pkg/config`](https://infrapi.github.io/lib/packages/config/),
+[infrapi/kut's own `pkg/config`](https://infrapi.github.io/kut/packages/config/),
 which resolves those same `INFRAPI_APP_*` keys once flattened — Kayra
 authors them here in YAML instead of a separate dotenv file, and hands
 them off via `libconfig.NewConfigFromMap`.
@@ -77,7 +77,7 @@ appCfg, err := appVars.GetAppConfig()
 `GetAppConfig` is where the real validation happens — required fields
 (`name`, `platform`, `region`, `location`, `url`), `oneof` for
 platform/region/location, `fqdn`/`http_url`/`hostname_port` format checks
-— owned entirely by infrapi/lib's own `DefaultConfig`, not duplicated
+— owned entirely by infrapi/kut's own `DefaultConfig`, not duplicated
 here. A field left empty in `app:` is passed through as an empty string,
 which `GetString` treats the same as an absent dotenv key: it falls back
 to that key's own default (`fqdn`, `listen_type`, `listen_address`,

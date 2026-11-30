@@ -16,7 +16,7 @@ import (
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/middleware"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 const compute = "system:api:compute.infrapi.io"
@@ -49,9 +49,9 @@ func newRig(t *testing.T, settings config.EventsSettings) *rig {
 	Register(r.engine, NewServer(Options{
 		Store: s, Keys: store.Keys{Prefix: "/t"}, Settings: settings, Stdout: r.out,
 		Now: func() time.Time { return r.now },
-		Namespace: func(ns string) *liberrors.Error {
+		Namespace: func(ns string) *kuterrors.Error {
 			if ns == "nope" {
-				return liberrors.New(http.StatusNotFound, "t", "namespace %q not found", ns)
+				return kuterrors.New(http.StatusNotFound, "t", "namespace %q not found", ns)
 			}
 			return nil
 		},
@@ -64,11 +64,11 @@ func newRig(t *testing.T, settings config.EventsSettings) *rig {
 			}
 			return false, "no role grants it", nil
 		},
-		Subscribed: func(ns, api string) *liberrors.Error {
+		Subscribed: func(ns, api string) *kuterrors.Error {
 			if ns == "core" && api == "compute.infrapi.io" {
 				return nil
 			}
-			return liberrors.New(http.StatusForbidden, "t", "namespace %q is not subscribed to %q", ns, api)
+			return kuterrors.New(http.StatusForbidden, "t", "namespace %q is not subscribed to %q", ns, api)
 		},
 	}))
 	return r

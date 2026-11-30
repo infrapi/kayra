@@ -8,15 +8,15 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	infraerrors "github.com/infrapi/lib/pkg/errors"
-	"github.com/infrapi/lib/pkg/server"
+	infraerrors "github.com/infrapi/kut/pkg/errors"
+	"github.com/infrapi/kut/pkg/server"
 
 	"github.com/infrapi/kayra/api"
 )
 
 // Handlers are the API's operations, one method per operationId of its
-// contracts. An error is answered as infrapi/lib renders it: an
-// infrapi/lib/pkg/errors error with its status, any other a 500.
+// contracts. An error is answered as infrapi/kut renders it: an
+// infrapi/kut/pkg/errors error with its status, any other a 500.
 type Handlers interface {
 	// ListEvents: The events, the cluster's, those in no namespace, the latest first.
 	ListEvents(ctx context.Context, typeParam, reason, action, user, reporter, reportingController, regardingAPI, regardingResource, regardingName, since, until, limit string) ([]api.Event, error)

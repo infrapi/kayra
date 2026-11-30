@@ -37,7 +37,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/infrapi/lib/pkg/std"
+	"github.com/infrapi/kut/pkg/std"
 
 	"github.com/gin-gonic/gin"
 

@@ -6,7 +6,7 @@ import (
 
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/middleware"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // Caller is the request's authenticated caller, from its context; a 401
@@ -14,7 +14,7 @@ import (
 func Caller(ctx context.Context, origin string) (*middleware.AuthContext, error) {
 	ac, ok := middleware.AuthOf(ctx)
 	if !ok {
-		return nil, liberrors.New(http.StatusUnauthorized, origin, "not authenticated")
+		return nil, kuterrors.New(http.StatusUnauthorized, origin, "not authenticated")
 	}
 	return ac, nil
 }
@@ -32,17 +32,17 @@ func (r *Repository) AuthorizeClusterRequest(ctx context.Context) error {
 	req := httpapi.RequestOf(ctx)
 	api, resource, verb, perr := ClusterRequest(req.Path, req.Method)
 	if perr != nil {
-		return liberrors.Wrap(perr, http.StatusNotFound, origin, "")
+		return kuterrors.Wrap(perr, http.StatusNotFound, origin, "")
 	}
 	if ImplicitAPI(ac.UserID, api, resource, verb, req.Params.ByName("name")) {
 		return nil
 	}
 	allowed, reason, aerr := r.AuthorizeCluster(ac.UserID, ac.Groups, api, resource, verb)
 	if aerr != nil {
-		return liberrors.Wrap(aerr, http.StatusInternalServerError, origin, "")
+		return kuterrors.Wrap(aerr, http.StatusInternalServerError, origin, "")
 	}
 	if !allowed {
-		return liberrors.New(http.StatusForbidden, origin, "not authorized to %s %s of api %q: %s", verb, resource, api, reason)
+		return kuterrors.New(http.StatusForbidden, origin, "not authorized to %s %s of api %q: %s", verb, resource, api, reason)
 	}
 	return nil
 }
@@ -57,10 +57,10 @@ func (r *Repository) AuthorizeNamespaceRBAC(ctx context.Context, namespace, api,
 	}
 	allowed, reason, aerr := r.CanManageNamespaceRBAC(ac.UserID, ac.Groups, namespace, api, resource, verb)
 	if aerr != nil {
-		return liberrors.Wrap(aerr, http.StatusInternalServerError, origin, "")
+		return kuterrors.Wrap(aerr, http.StatusInternalServerError, origin, "")
 	}
 	if !allowed {
-		return liberrors.New(http.StatusForbidden, origin, "not authorized to %s rbac %s in namespace %q: %s", verb, resource, namespace, reason)
+		return kuterrors.New(http.StatusForbidden, origin, "not authorized to %s rbac %s in namespace %q: %s", verb, resource, namespace, reason)
 	}
 	return nil
 }

@@ -12,7 +12,7 @@ import (
 	"github.com/infrapi/kayra/internal/middleware"
 	"github.com/infrapi/kayra/internal/rbac"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 func TestApiNameForms(t *testing.T) {
@@ -142,10 +142,10 @@ func TestCheckRouteOrder(t *testing.T) {
 		c.Next()
 	}, httpapi.WithRequest), rbac.NewServer(rbac.ServerOptions{Repo: rbacRepo, Prechecks: rbac.Prechecks{
 		Namespace: catalogRepo.CheckNamespace,
-		Api: func(namespace, api string) *liberrors.Error {
+		Api: func(namespace, api string) *kuterrors.Error {
 			return catalogRepo.CheckApiSubscription(namespace, api, testDeployPlatform, testDeployRegion)
 		},
-		Resource: func(api, resource, verb string) *liberrors.Error {
+		Resource: func(api, resource, verb string) *kuterrors.Error {
 			return catalogRepo.CheckApiResource(api, resource, verb, testDeployPlatform, testDeployRegion)
 		},
 	}}))

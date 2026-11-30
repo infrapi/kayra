@@ -2,7 +2,7 @@ package catalog
 
 // OpenAPI specs of registered apis. Kayra knows nothing about the apps
 // behind its registrations, so it learns what each one serves from the
-// app itself: every infrapi/lib app serves its route table as an OpenAPI
+// app itself: every infrapi/kut app serves its route table as an OpenAPI
 // document under its group's root, reachable through the gateway as
 // <gateway>/apis/<api>/<version>/-/openapi.json. The Reconciler fetches it on each
 // sync (see Reconciler.ensureSpec) and stores it with the resources
@@ -57,7 +57,7 @@ type ApiResource struct {
 	// Name is the path past the api's version (and past
 	// namespaces/{namespace} for a namespaced one), path parameters
 	// dropped: "subscriptions", or "subscriptions/sync" for an action —
-	// the same Resource infrapi/lib's auth derives for /check.
+	// the same Resource infrapi/kut's auth derives for /check.
 	Name       string   `json:"name"`
 	Namespaced bool     `json:"namespaced"`
 	Verbs      []string `json:"verbs"`
@@ -72,8 +72,8 @@ type Route struct {
 
 // DeriveResources turns api's routes into resources, following the
 // /apis/<api>/<version>/[namespaces/{namespace}/]<resource>[/{name}[/<action>]]
-// convention every Kayra and infrapi/lib route uses. Verbs follow the
-// HTTP method, as infrapi/lib's auth maps them: GET is "list" on a
+// convention every Kayra and infrapi/kut route uses. Verbs follow the
+// HTTP method, as infrapi/kut's auth maps them: GET is "list" on a
 // collection (the path ends on a name, .../environments/{environment}/modules
 // included) and "get" on an item (it ends on a parameter),
 // POST "create", PUT "update", PATCH "patch", DELETE "delete". Routes
@@ -107,7 +107,7 @@ func DeriveResources(api, version string, routes []Route) []ApiResource {
 				names = append(names, s)
 			}
 		}
-		// an item when the path ends on a parameter, as infrapi/lib's
+		// an item when the path ends on a parameter, as infrapi/kut's
 		// auth.ParseResource tells them apart: the verb it asks Kayra for
 		hasParam := isPathParam(segs[len(segs)-1])
 		if len(names) == 0 {
@@ -163,7 +163,7 @@ func verbFor(method string, hasParam bool) string {
 }
 
 // specURL is where api's spec is served through the gateway: under its
-// group's root, as infrapi/lib's server serves it.
+// group's root, as infrapi/kut's server serves it.
 func specURL(gatewayURL, api, version string) string {
 	return strings.TrimRight(gatewayURL, "/") + "/apis/" + api + "/" + version + "/-/openapi.json"
 }
@@ -210,7 +210,7 @@ func FetchSpec(ctx context.Context, client *http.Client, gatewayURL, api, versio
 }
 
 // jwksURL is where api serves its public keys through the gateway, beside
-// its spec, as infrapi/lib's server serves them.
+// its spec, as infrapi/kut's server serves them.
 func jwksURL(gatewayURL, api, version string) string {
 	return strings.TrimRight(gatewayURL, "/") + "/apis/" + api + "/" + version + "/-/jwks.json"
 }
@@ -222,7 +222,7 @@ const MaxJWKSBytes = 64 << 10
 // RSA or EC public keys (identity.CheckCredentials). An app that serves
 // none gets an empty set, and no token: a 404, an empty set, or a 401 or
 // 403, the answer of an app whose -/jwks.json is no open route (one
-// without keys, or on a lib before it).
+// without keys).
 func FetchJWKS(ctx context.Context, client *http.Client, gatewayURL, api, version string) (*oidc.JWKSet, error) {
 	url := jwksURL(gatewayURL, api, version)
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)

@@ -285,7 +285,7 @@ components:
   schemas:
     Problem:
       type: object
-      description: An error, as infrapi/lib renders it.
+      description: An error, as infrapi/kut renders it.
       required: [status, title]
       properties:
         status: {type: integer, description: The HTTP status.}

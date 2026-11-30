@@ -173,7 +173,7 @@ curl -s -X POST https://kayra.example.com/apis/authorization.infrapi.io/v1/names
   ```
   A CI that needs a token for longer asks for a new one.
 - **`audience`:** the resources the token is for, among `oauth2.resources`.
-  It defaults to Kayra's own. An app built on infrapi/lib refuses a token
+  It defaults to Kayra's own. An app built on infrapi/kut refuses a token
   whose `aud` is not its own.
 - **Revoking one token:** `POST /oauth2/revoke` with `token` and
   `client_id=system:serviceaccount:core:deployer`. To revoke all of them,

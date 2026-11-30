@@ -6,18 +6,18 @@ import (
 
 	"github.com/infrapi/kayra/api"
 	"github.com/infrapi/kayra/internal/httpapi"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // resolveNamespace applies the spec's "if empty equal to :namespace, any
 // other value are rejected" rule to a resource's metadata.namespace.
-func resolveNamespace(m *Metadata, pathNamespace string) *liberrors.Error {
+func resolveNamespace(m *Metadata, pathNamespace string) *kuterrors.Error {
 	if m.Namespace == "" {
 		m.Namespace = pathNamespace
 		return nil
 	}
 	if m.Namespace != pathNamespace {
-		return liberrors.New(http.StatusBadRequest, "rbac.resolveNamespace",
+		return kuterrors.New(http.StatusBadRequest, "rbac.resolveNamespace",
 			"metadata.namespace %q does not match path namespace %q", m.Namespace, pathNamespace)
 	}
 	return nil
@@ -26,13 +26,13 @@ func resolveNamespace(m *Metadata, pathNamespace string) *liberrors.Error {
 // validateNamespaceRoleBinding checks that rb's role and every group it
 // references exist in namespace and share rb's exact metadata — "works
 // only if region, platform and namespace match obviously."
-func validateNamespaceRoleBinding(repo *Repository, namespace string, rb RoleBinding) *liberrors.Error {
+func validateNamespaceRoleBinding(repo *Repository, namespace string, rb RoleBinding) *kuterrors.Error {
 	role, err := repo.GetNamespaceRole(namespace, rb.Role)
 	if err != nil {
 		return notFoundOrInternal(err, "rbac.NamespaceRoleBinding", "role %q not found", rb.Role)
 	}
 	if !role.Metadata.SameScope(rb.Metadata) {
-		return liberrors.New(http.StatusConflict, "rbac.NamespaceRoleBinding", "role %q metadata does not match binding metadata", rb.Role)
+		return kuterrors.New(http.StatusConflict, "rbac.NamespaceRoleBinding", "role %q metadata does not match binding metadata", rb.Role)
 	}
 
 	for _, groupName := range rb.Groups {
@@ -41,7 +41,7 @@ func validateNamespaceRoleBinding(repo *Repository, namespace string, rb RoleBin
 			return notFoundOrInternal(err, "rbac.NamespaceRoleBinding", "group %q not found", groupName)
 		}
 		if !g.Metadata.SameScope(rb.Metadata) {
-			return liberrors.New(http.StatusConflict, "rbac.NamespaceRoleBinding", "group %q metadata does not match binding metadata", groupName)
+			return kuterrors.New(http.StatusConflict, "rbac.NamespaceRoleBinding", "group %q metadata does not match binding metadata", groupName)
 		}
 	}
 
@@ -84,7 +84,7 @@ func (s *Server) CreateGroup(ctx context.Context, namespace string, body api.Gro
 		return api.Group{}, err
 	}
 	if g.Name == "" {
-		return api.Group{}, liberrors.New(http.StatusBadRequest, origin, "name is required")
+		return api.Group{}, kuterrors.New(http.StatusBadRequest, origin, "name is required")
 	}
 	if err := s.writeGroup(namespace, &g, origin); err != nil {
 		return api.Group{}, err
@@ -175,7 +175,7 @@ func (s *Server) CreateRole(ctx context.Context, namespace string, body api.Role
 		return api.Role{}, err
 	}
 	if role.Name == "" {
-		return api.Role{}, liberrors.New(http.StatusBadRequest, origin, "name is required")
+		return api.Role{}, kuterrors.New(http.StatusBadRequest, origin, "name is required")
 	}
 	if err := s.writeRole(ctx, namespace, &role, origin); err != nil {
 		return api.Role{}, err
@@ -272,7 +272,7 @@ func (s *Server) CreateRoleBinding(ctx context.Context, namespace string, body a
 		return api.RoleBinding{}, err
 	}
 	if rb.Name == "" || rb.Role == "" {
-		return api.RoleBinding{}, liberrors.New(http.StatusBadRequest, origin, "name and role are required")
+		return api.RoleBinding{}, kuterrors.New(http.StatusBadRequest, origin, "name and role are required")
 	}
 	if err := s.writeRoleBinding(ctx, namespace, &rb, origin); err != nil {
 		return api.RoleBinding{}, err
@@ -337,7 +337,7 @@ func (s *Server) UpdateRoleBinding(ctx context.Context, namespace, name string, 
 	}
 	rb.Name = name
 	if rb.Role == "" {
-		return api.RoleBinding{}, liberrors.New(http.StatusBadRequest, origin, "role is required")
+		return api.RoleBinding{}, kuterrors.New(http.StatusBadRequest, origin, "role is required")
 	}
 	if err := s.writeRoleBinding(ctx, namespace, &rb, origin); err != nil {
 		return api.RoleBinding{}, err

@@ -16,7 +16,7 @@ call `Build` once.
 
 ```go
 engine, err := apiserver.Build(appCfg, cfg)
-// appCfg: *libconfig.AppConfig (infrapi/lib's INFRAPI_APP_* config)
+// appCfg: *libconfig.AppConfig (infrapi/kut's INFRAPI_APP_* config)
 // cfg:    *config.Config        (Kayra's own YAML config)
 ```
 
@@ -32,7 +32,7 @@ In order:
 4. Builds [`middleware.Authenticator`](middleware.md#authenticator), and the
    built-in sysadmin binding from `cfg.Sysadmin.Groups` (falling back to
    `middleware.SysadminGroupFor(appCfg.AppPlatform)` when left empty).
-5. Mounts, via [`infrapi/lib`'s `pkg/server`](https://infrapi.github.io/lib/packages/server/):
+5. Mounts, via [`infrapi/kut`'s `pkg/server`](https://infrapi.github.io/kut/packages/server/):
    Kayra's [contracts](../development.md#contracts) (`api.SetDomain`, then
    `server.WithOpenAPI(api.Served()...)`: every request to them checked
    first), and its own endpoints under each of Kayra's groups (`Roots()`:

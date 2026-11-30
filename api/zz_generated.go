@@ -7,7 +7,7 @@ import (
 	_ "embed"
 	"time"
 
-	"github.com/infrapi/lib/pkg/server"
+	"github.com/infrapi/kut/pkg/server"
 )
 
 // CatalogGroup is the catalog API's group, its contracts' info.x-infrapi-group.
@@ -61,7 +61,7 @@ func Contracts() []server.OpenAPISpec {
 	}
 }
 
-// Problem: An error, as infrapi/lib renders it.
+// Problem: An error, as infrapi/kut renders it.
 type Problem struct {
 	// The HTTP status.
 	Status int64 `json:"status"`
@@ -414,7 +414,7 @@ type Token struct {
 	Token string `json:"token,omitzero"`
 }
 
-// CheckRequest: A request an app received, as infrapi/lib takes it apart.
+// CheckRequest: A request an app received, as infrapi/kut takes it apart.
 type CheckRequest struct {
 	// Its namespace; empty for a cluster-scoped resource.
 	Namespace string `json:"namespace,omitzero"`

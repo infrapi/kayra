@@ -11,7 +11,7 @@ import (
 	"github.com/infrapi/kayra/api"
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/rbac"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // Server is the catalog API, api/catalog-v1.yaml: the API registrations of
@@ -37,7 +37,7 @@ func NewServer(repo *Repository, rbacRepo *rbac.Repository, platform, region str
 func wire[T any](v any, origin string) (T, error) {
 	out, err := httpapi.Convert[T](v)
 	if err != nil {
-		return out, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return out, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	return out, nil
 }
@@ -46,7 +46,7 @@ func wire[T any](v any, origin string) (T, error) {
 func stored[T any](v any, origin string) (T, error) {
 	out, err := httpapi.Convert[T](v)
 	if err != nil {
-		return out, liberrors.Wrap(err, http.StatusBadRequest, origin, "")
+		return out, kuterrors.Wrap(err, http.StatusBadRequest, origin, "")
 	}
 	return out, nil
 }
@@ -60,7 +60,7 @@ func (s *Server) ListAPIRegistrations(ctx context.Context) ([]api.ApiRegistratio
 	}
 	all, err := s.repo.ListClusterApiRegistrations()
 	if err != nil {
-		return nil, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return nil, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	regs := make([]ApiRegistration, 0, len(all))
 	for _, reg := range all {
@@ -88,7 +88,7 @@ func (s *Server) CreateAPIRegistration(ctx context.Context, body api.ApiRegistra
 	if reg.SyncID == "" {
 		syncID, err := uuid.GenerateUUID()
 		if err != nil {
-			return api.ApiRegistration{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+			return api.ApiRegistration{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 		}
 		reg.SyncID = syncID
 	}
@@ -102,10 +102,10 @@ func (s *Server) CreateAPIRegistration(ctx context.Context, body api.ApiRegistra
 		reg.UID = existing.UID
 	}
 	if err := ensureUID(&reg); err != nil {
-		return api.ApiRegistration{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return api.ApiRegistration{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	if err := s.repo.PutClusterApiRegistration(&reg); err != nil {
-		return api.ApiRegistration{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return api.ApiRegistration{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	return wire[api.ApiRegistration](reg, origin)
 }
@@ -142,13 +142,13 @@ func (s *Server) UpdateAPIRegistration(ctx context.Context, name string, body ap
 	reg.CanaryNamespaces = existing.CanaryNamespaces
 	reg.UID = existing.UID
 	if err := ensureUID(&reg); err != nil {
-		return api.ApiRegistration{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return api.ApiRegistration{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	if err := validateApiRegistration(s.repo, reg); err != nil {
 		return api.ApiRegistration{}, err
 	}
 	if err := s.repo.PutClusterApiRegistration(&reg); err != nil {
-		return api.ApiRegistration{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return api.ApiRegistration{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	return wire[api.ApiRegistration](reg, origin)
 }
@@ -165,14 +165,14 @@ func (s *Server) DeleteAPIRegistration(ctx context.Context, name string) error {
 	}
 	referenced, err := s.repo.apiRegistrationIsReferenced(s.platform, s.region, name, s.platform, s.region)
 	if err != nil {
-		return liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	if referenced {
-		return liberrors.New(http.StatusConflict, origin,
+		return kuterrors.New(http.StatusConflict, origin,
 			"api registration %q is still referenced by another registration's depends_on or by a subscription", name)
 	}
 	if err := s.repo.DeleteClusterApiRegistration(s.platform, s.region, name); err != nil {
-		return liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	return nil
 }
@@ -197,7 +197,7 @@ func (s *Server) GetAPIRegistrationSpec(ctx context.Context, name string) (map[s
 	}
 	var doc map[string]any
 	if err := json.Unmarshal(spec.Spec, &doc); err != nil {
-		return nil, liberrors.Wrap(err, http.StatusInternalServerError, origin, "the stored spec of api %q", name)
+		return nil, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "the stored spec of api %q", name)
 	}
 	return doc, nil
 }
@@ -215,7 +215,7 @@ func (s *Server) GetAPIRegistrationStatus(ctx context.Context, name string) (api
 	}
 	subs, err := s.repo.ListSubscriptionsToApi(name)
 	if err != nil {
-		return api.ApiRegistrationStatus{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return api.ApiRegistrationStatus{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	resp := apiRegistrationStatusResponse{Name: reg.Name, SyncID: reg.SyncID, Subscriptions: []subscriptionSyncStatus{}}
 	for namespace, sub := range subs {
@@ -250,7 +250,7 @@ func (s *Server) SyncAPIRegistration(ctx context.Context, name string, body api.
 	newSyncID := func() error {
 		syncID, err := uuid.GenerateUUID()
 		if err != nil {
-			return liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+			return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 		}
 		reg.SyncID = syncID
 		return nil
@@ -275,7 +275,7 @@ func (s *Server) SyncAPIRegistration(ctx context.Context, name string, body api.
 		}
 	}
 	if err := s.repo.PutClusterApiRegistration(&reg); err != nil {
-		return api.ApiRegistration{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return api.ApiRegistration{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	return wire[api.ApiRegistration](reg, origin)
 }
@@ -293,7 +293,7 @@ func (s *Server) ListSubscriptions(ctx context.Context, namespace string) ([]api
 	}
 	subs, err := s.repo.ListNamespaceSubscriptions(namespace)
 	if err != nil {
-		return nil, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return nil, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	out := make([]subscriptionResponse, len(subs))
 	for i, sub := range subs {
@@ -319,7 +319,7 @@ func (s *Server) CreateSubscription(ctx context.Context, namespace string, body 
 		}
 	}
 	if err := s.repo.PutNamespaceSubscription(namespace, &sub); err != nil {
-		return api.Subscription{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return api.Subscription{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	return s.subscription(sub, origin)
 }
@@ -345,7 +345,7 @@ func (s *Server) DeleteSubscription(ctx context.Context, namespace, apiName stri
 		return notFoundOrInternal(err, origin, "subscription to %q not found", apiName)
 	}
 	if err := s.repo.DeleteNamespaceSubscription(namespace, apiName); err != nil {
-		return liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	return nil
 }
@@ -363,7 +363,7 @@ func (s *Server) SyncSubscription(ctx context.Context, namespace, apiName string
 		return api.Subscription{}, notFoundOrInternal(err, origin, "subscription to %q not found", apiName)
 	}
 	if err := s.repo.SetSubscriptionSyncID(namespace, apiName, ""); err != nil {
-		return api.Subscription{}, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return api.Subscription{}, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	sub.CurrentSyncID = ""
 	return s.subscription(sub, origin)

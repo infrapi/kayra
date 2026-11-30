@@ -22,8 +22,8 @@ secret is shared with Kayra:
 The examples use [`infrapi-cli`](https://infrapi.github.io/cli/getting-started/#1-install)
 against a Kayra at `https://kayra.example.com`, its authorization server on
 (`oauth2.enabled`), and the `compute` project of `infrapi-cli app init
-compute`. An app built on infrapi/lib does most of the work: see
-[lib's identity package](https://infrapi.github.io/lib/packages/identity/).
+compute`. An app built on infrapi/kut does most of the work: see
+[Kut's identity package](https://infrapi.github.io/kut/packages/identity/).
 
 ## 1. Give the app a key
 
@@ -97,7 +97,7 @@ resource "kayra_api_registration" "compute" {
 
 - **No identity** (`app register --no-identity`): the API gets no token.
 - **No keys served** (a `404`, `401` or `403` at `-/jwks.json`, or an empty
-  set: an app without a key, or on a lib before v0.20.0): the API gets no
+  set: an app without a key): the API gets no
   token, and its spec is still synced.
 - **Refused (`400`):** a private key (a key with `d`: the contract's `JWK`
   allows no other member than a public key's), an empty identity, two forms
@@ -112,7 +112,7 @@ resource "kayra_api_registration" "compute" {
 The app asks Kayra's token endpoint, with an assertion signed by its key:
 `iss` and `sub` are `system:api:compute.infrapi.io`, `aud` is the token
 endpoint, `exp` is at most 5 minutes away, and its `jti` is used once.
-infrapi/lib does it, and renews the token at 80% of its life:
+infrapi/kut does it, and renews the token at 80% of its life:
 
 ```go
 tokens, err := auth.NewClientCredentials(auth.ClientCredentialsOptions{
@@ -257,4 +257,4 @@ audience, and name it in the registration:
 ```
 
 The app sets `INFRAPI_IDENTITY_TOKEN_PATH` to the token's file instead of a
-key. infrapi/lib reads it again for every token it asks.
+key. infrapi/kut reads it again for every token it asks.

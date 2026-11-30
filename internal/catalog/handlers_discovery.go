@@ -9,7 +9,7 @@ import (
 
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // DiscoveryGroup is one api group GET /apis lists: one of Kayra's own
@@ -51,7 +51,7 @@ func RegisterDiscoveryRoutes(r gin.IRouter, repo *Repository, gate gin.HandlerFu
 
 		regs, err := repo.ListClusterApiRegistrations()
 		if err != nil {
-			httpapi.Fail(c, liberrors.Wrap(err, http.StatusInternalServerError, origin+".ListClusterApiRegistrations", ""))
+			httpapi.Fail(c, kuterrors.Wrap(err, http.StatusInternalServerError, origin+".ListClusterApiRegistrations", ""))
 			return
 		}
 		var registered []DiscoveryGroup
@@ -68,7 +68,7 @@ func RegisterDiscoveryRoutes(r gin.IRouter, repo *Repository, gate gin.HandlerFu
 					g.Resources = spec.Resources
 				}
 			case err != store.ErrNotFound:
-				httpapi.Fail(c, liberrors.Wrap(err, http.StatusInternalServerError, origin+".GetApiSpec", ""))
+				httpapi.Fail(c, kuterrors.Wrap(err, http.StatusInternalServerError, origin+".GetApiSpec", ""))
 				return
 			}
 			registered = append(registered, g)

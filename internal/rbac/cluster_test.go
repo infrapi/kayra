@@ -10,8 +10,8 @@ import (
 	"github.com/gin-gonic/gin"
 
 	"github.com/infrapi/kayra/internal/httpapi"
-	liberrors "github.com/infrapi/lib/pkg/errors"
-	"github.com/infrapi/lib/pkg/server"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
+	"github.com/infrapi/kut/pkg/server"
 )
 
 const (
@@ -255,7 +255,7 @@ func TestCheckCluster(t *testing.T) {
 		Rule{Apis: []string{computeAPI}, Resources: []string{"hosts"}, Verbs: []string{"*"}})
 	var asked []string
 	prechecks := Prechecks{
-		ClusterResource: func(api, resource, verb string) *liberrors.Error {
+		ClusterResource: func(api, resource, verb string) *kuterrors.Error {
 			asked = append(asked, api+" "+resource)
 			return nil
 		},

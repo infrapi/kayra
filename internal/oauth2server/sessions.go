@@ -15,7 +15,7 @@ import (
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/middleware"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // lockWait bounds how long a refresh waits for another use of its token.
@@ -99,7 +99,7 @@ func (s *Server) sessions(user string) ([]Session, error) {
 func (s *Server) forUser(c *gin.Context, verb string) (string, bool) {
 	ac, ok := middleware.GetAuth(c)
 	if !ok {
-		httpapi.Fail(c, liberrors.New(http.StatusUnauthorized, "oauth2server.Sessions", "not authenticated"))
+		httpapi.Fail(c, kuterrors.New(http.StatusUnauthorized, "oauth2server.Sessions", "not authenticated"))
 		return "", false
 	}
 	user := c.Query("user")
@@ -107,7 +107,7 @@ func (s *Server) forUser(c *gin.Context, verb string) (string, bool) {
 		return ac.UserID, true
 	}
 	if s.CanManageSessions == nil || !s.CanManageSessions(ac, verb) {
-		httpapi.Fail(c, liberrors.New(http.StatusForbidden, "oauth2server.Sessions",
+		httpapi.Fail(c, kuterrors.New(http.StatusForbidden, "oauth2server.Sessions",
 			"your cluster roles do not grant %q on sessions: only your own", verb))
 		return "", false
 	}
@@ -122,7 +122,7 @@ func (s *Server) listSessions(c *gin.Context) {
 	}
 	out, err := s.sessions(user)
 	if err != nil {
-		httpapi.Fail(c, liberrors.Wrap(err, http.StatusInternalServerError, "oauth2server.ListSessions", ""))
+		httpapi.Fail(c, kuterrors.Wrap(err, http.StatusInternalServerError, "oauth2server.ListSessions", ""))
 		return
 	}
 	c.JSON(http.StatusOK, out)
@@ -136,12 +136,12 @@ func (s *Server) revokeSessions(c *gin.Context) {
 	}
 	out, err := s.sessions(user)
 	if err != nil {
-		httpapi.Fail(c, liberrors.Wrap(err, http.StatusInternalServerError, "oauth2server.RevokeSessions", ""))
+		httpapi.Fail(c, kuterrors.Wrap(err, http.StatusInternalServerError, "oauth2server.RevokeSessions", ""))
 		return
 	}
 	for _, sess := range out {
 		if err := s.revokeFamily(sess.ID); err != nil {
-			httpapi.Fail(c, liberrors.Wrap(err, http.StatusInternalServerError, "oauth2server.RevokeSessions", ""))
+			httpapi.Fail(c, kuterrors.Wrap(err, http.StatusInternalServerError, "oauth2server.RevokeSessions", ""))
 			return
 		}
 	}
@@ -155,17 +155,17 @@ func (s *Server) revokeSession(c *gin.Context) {
 	var f family
 	ok, err := s.get("families", c.Param("id"), &f)
 	if err != nil {
-		httpapi.Fail(c, liberrors.Wrap(err, http.StatusInternalServerError, "oauth2server.RevokeSession", ""))
+		httpapi.Fail(c, kuterrors.Wrap(err, http.StatusInternalServerError, "oauth2server.RevokeSession", ""))
 		return
 	}
 	// another's session is not found, unless the caller may manage it
 	mine := ok && ac != nil && f.UserID == ac.UserID
 	if !ok || !mine && (s.CanManageSessions == nil || !s.CanManageSessions(ac, "delete")) {
-		httpapi.Fail(c, liberrors.New(http.StatusNotFound, "oauth2server.RevokeSession", "no session %q of yours", c.Param("id")))
+		httpapi.Fail(c, kuterrors.New(http.StatusNotFound, "oauth2server.RevokeSession", "no session %q of yours", c.Param("id")))
 		return
 	}
 	if err := s.revokeFamily(c.Param("id")); err != nil {
-		httpapi.Fail(c, liberrors.Wrap(err, http.StatusInternalServerError, "oauth2server.RevokeSession", ""))
+		httpapi.Fail(c, kuterrors.Wrap(err, http.StatusInternalServerError, "oauth2server.RevokeSession", ""))
 		return
 	}
 	c.Status(http.StatusNoContent)

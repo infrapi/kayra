@@ -5,7 +5,7 @@
 # its entries authorizes it, so several can (and here do) stay active
 # side by side — each still needs exactly one of ldap/local/claims set.
 
-# app: is infrapi/lib's own shared INFRAPI_APP_* bootstrap config,
+# app: is infrapi/kut's own shared INFRAPI_APP_* bootstrap config,
 # authored here instead of a separate dotenv file — see
 # config.AppConfig.ToVariables, which flattens it into the
 # INFRAPI_APP_NAME/_PLATFORM/etc. keys libconfig.NewConfigFromMap expects.

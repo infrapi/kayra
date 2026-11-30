@@ -10,10 +10,10 @@ import (
 	"github.com/infrapi/kayra/internal/audit"
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/middleware"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
-// AuthorizeRequest is the body infrapi/lib's pkg/auth client sends to
+// AuthorizeRequest is the body infrapi/kut's pkg/auth client sends to
 // decide one request shaped "/apis/:api/v1/namespaces/:namespace/
 // <resource>": Namespace/Api come from the URL, Resource/Verb from the
 // rest of the path and the HTTP method — both parsed client-side, since
@@ -59,18 +59,18 @@ type AuthorizeResponse struct {
 // step. A non-nil error aborts the check and is returned as-is.
 type Prechecks struct {
 	// Namespace is step 1: the namespace exists.
-	Namespace func(namespace string) *liberrors.Error
+	Namespace func(namespace string) *kuterrors.Error
 	// Api is steps 3–5, run only for a member of the namespace: the api
 	// is registered, the namespace is subscribed to it, and that
 	// subscription is active.
-	Api func(namespace, api string) *liberrors.Error
+	Api func(namespace, api string) *kuterrors.Error
 	// Resource is steps 6–7: the api's OpenAPI spec serves resource
 	// (404), and verb on it (405).
-	Resource func(api, resource, verb string) *liberrors.Error
+	Resource func(api, resource, verb string) *kuterrors.Error
 	// ClusterResource is a cluster-scoped request's steps: the api is
 	// registered, its spec serves resource cluster-scoped (404), and verb
 	// on it (405).
-	ClusterResource func(api, resource, verb string) *liberrors.Error
+	ClusterResource func(api, resource, verb string) *kuterrors.Error
 	// Builtin tells Kayra's own apis (system, catalog, authorization):
 	// their resources are its routes', not a spec's, and in a namespace
 	// they are decided as their routes are (CanManageNamespaceRBAC).
@@ -81,7 +81,7 @@ type Prechecks struct {
 	MembersRead func(api, resource, verb string) bool
 }
 
-// Check is the one route other apps built on infrapi/lib call to
+// Check is the one route other apps built on infrapi/kut call to
 // authorize a request against Kayra's RBAC: POST
 // /apis/authorization.infrapi.io/v1/check, by any authenticated caller, its
 // user id and groups the request's own resolved identity, never the
@@ -134,7 +134,7 @@ func (s *Server) Check(ctx context.Context, body api.CheckRequest) (api.CheckRes
 		return api.CheckResponse{}, err
 	}
 	if req.Api == "" || req.Resource == "" || req.Verb == "" {
-		return api.CheckResponse{}, liberrors.New(http.StatusBadRequest, origin, "api, resource and verb are required")
+		return api.CheckResponse{}, kuterrors.New(http.StatusBadRequest, origin, "api, resource and verb are required")
 	}
 	// every outcome is answered through answer or fail, and audited
 	var (
@@ -146,7 +146,7 @@ func (s *Server) Check(ctx context.Context, body api.CheckRequest) (api.CheckRes
 		rec.Allowed, rec.Reason = allowed, reason
 		out = api.CheckResponse{Allowed: allowed, Reason: reason, User: ac.UserID}
 	}
-	fail := func(err *liberrors.Error) {
+	fail := func(err *kuterrors.Error) {
 		rec.Reason, rec.Status = err.Message, err.Code
 		ferr = err
 	}
@@ -156,7 +156,7 @@ func (s *Server) Check(ctx context.Context, body api.CheckRequest) (api.CheckRes
 }
 
 // decide runs /check's steps for req, answering through answer or fail.
-func (s *Server) decide(ac *middleware.AuthContext, req AuthorizeRequest, answer func(allowed bool, reason string), fail func(*liberrors.Error)) {
+func (s *Server) decide(ac *middleware.AuthContext, req AuthorizeRequest, answer func(allowed bool, reason string), fail func(*kuterrors.Error)) {
 	const origin = "rbac.Authorize"
 	repo, prechecks := s.repo, s.o.Prechecks
 	// a scoped personal access token: what its scope allows, whatever
@@ -182,13 +182,13 @@ func (s *Server) decide(ac *middleware.AuthContext, req AuthorizeRequest, answer
 		}
 		allowed, reason, err := repo.AuthorizeCluster(ac.UserID, ac.Groups, req.Api, req.Resource, req.Verb)
 		if err != nil {
-			fail(liberrors.Wrap(err, http.StatusInternalServerError, origin+".AuthorizeCluster", ""))
+			fail(kuterrors.Wrap(err, http.StatusInternalServerError, origin+".AuthorizeCluster", ""))
 			return
 		}
 		if !allowed && prechecks.MembersRead != nil && prechecks.MembersRead(req.Api, req.Resource, req.Verb) {
 			members, err := repo.MemberNamespaces(ac.UserID, ac.Groups)
 			if err != nil {
-				fail(liberrors.Wrap(err, http.StatusInternalServerError, origin+".MemberNamespaces", ""))
+				fail(kuterrors.Wrap(err, http.StatusInternalServerError, origin+".MemberNamespaces", ""))
 				return
 			}
 			allowed = req.Verb == "list" || len(members) > 0
@@ -212,7 +212,7 @@ func (s *Server) decide(ac *middleware.AuthContext, req AuthorizeRequest, answer
 	if builtin {
 		allowed, reason, err := repo.CanManageNamespaceRBAC(ac.UserID, ac.Groups, req.Namespace, req.Api, req.Resource, req.Verb)
 		if err != nil {
-			fail(liberrors.Wrap(err, http.StatusInternalServerError, origin+".CanManageNamespaceRBAC", ""))
+			fail(kuterrors.Wrap(err, http.StatusInternalServerError, origin+".CanManageNamespaceRBAC", ""))
 			return
 		}
 		answer(allowed, reason)
@@ -221,7 +221,7 @@ func (s *Server) decide(ac *middleware.AuthContext, req AuthorizeRequest, answer
 
 	memberGroups, reason, err := repo.NamespaceMembership(req.Namespace, ac.UserID, ac.Groups)
 	if err != nil {
-		fail(liberrors.Wrap(err, http.StatusInternalServerError, origin+".NamespaceMembership", ""))
+		fail(kuterrors.Wrap(err, http.StatusInternalServerError, origin+".NamespaceMembership", ""))
 		return
 	}
 	if reason != "" {
@@ -244,7 +244,7 @@ func (s *Server) decide(ac *middleware.AuthContext, req AuthorizeRequest, answer
 
 	allowed, reason, err := repo.AuthorizeMember(req.Namespace, memberGroups, req.Api, req.Resource, req.Verb)
 	if err != nil {
-		fail(liberrors.Wrap(err, http.StatusInternalServerError, origin+".AuthorizeMember", ""))
+		fail(kuterrors.Wrap(err, http.StatusInternalServerError, origin+".AuthorizeMember", ""))
 		return
 	}
 

@@ -11,7 +11,7 @@ import (
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/middleware"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // ServerOptions configure the Server.
@@ -23,8 +23,8 @@ type ServerOptions struct {
 	// cluster-scoped resources); ValidateRoleRules a namespace role's
 	// (catalog.Repository.ValidateRoleRules). Their error is answered
 	// as it is.
-	ValidateClusterRoleRules func([]Rule) *liberrors.Error
-	ValidateRoleRules        func([]Rule) *liberrors.Error
+	ValidateClusterRoleRules func([]Rule) *kuterrors.Error
+	ValidateRoleRules        func([]Rule) *kuterrors.Error
 	// Tokens configures the service accounts' token action.
 	Tokens ServiceAccountTokens
 	// Prechecks are /check's catalog-owned steps.
@@ -78,7 +78,7 @@ func NewServer(o ServerOptions) *Server {
 func fromAPI[T any](v any, origin string) (T, error) {
 	out, err := httpapi.Convert[T](v)
 	if err != nil {
-		return out, liberrors.Wrap(err, http.StatusBadRequest, origin, "")
+		return out, kuterrors.Wrap(err, http.StatusBadRequest, origin, "")
 	}
 	return out, nil
 }
@@ -87,14 +87,14 @@ func fromAPI[T any](v any, origin string) (T, error) {
 func toAPI[T any](v any, origin string) (T, error) {
 	out, err := httpapi.Convert[T](v)
 	if err != nil {
-		return out, liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+		return out, kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 	}
 	return out, nil
 }
 
 // internal is an unexpected failure, a store's.
 func internal(err error, origin string) error {
-	return liberrors.Wrap(err, http.StatusInternalServerError, origin, "")
+	return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "")
 }
 
 // cluster decides a cluster object's request on the cluster RBAC.

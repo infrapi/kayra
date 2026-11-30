@@ -1,7 +1,7 @@
 # Kayra
 
 Authentication, namespace creation and IAM policy service, built on
-[`infrapi/lib`](https://github.com/infrapi/lib).
+[`infrapi/kut`](https://github.com/infrapi/kut).
 
 Three resources — cluster-wide **API registrations**,
 **namespaces**, and the **subscriptions** linking them — sit behind the
@@ -27,7 +27,7 @@ rules what through RBAC, and leaves each API to the team that owns it.
   repository — the portable client an end user logs in with. Never reads
   `kayra.yaml` or any local config: it only talks to Kayra's API.
 
-One YAML file configures the server — `app:` (infrapi/lib's shared
+One YAML file configures the server — `app:` (infrapi/kut's shared
 `INFRAPI_APP_*` bootstrap config), plus the database backend,
 authentication providers and authorization backends. See
 [`examples/kayra.yaml`](examples/kayra.yaml) for a fully commented

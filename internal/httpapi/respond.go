@@ -1,5 +1,5 @@
 // Package httpapi centralises how every Kayra handler turns an error into
-// an HTTP response, using infrapi/lib's RFC 9457 problem-detail payload.
+// an HTTP response, using infrapi/kut's RFC 9457 problem-detail payload.
 package httpapi
 
 import (
@@ -7,27 +7,27 @@ import (
 
 	"github.com/gin-gonic/gin"
 
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // Fail writes err as the response body and aborts the gin context, so no
 // further handler in the chain runs (middleware refusing a request included).
-func Fail(c *gin.Context, err *liberrors.Error) {
+func Fail(c *gin.Context, err *kuterrors.Error) {
 	c.Set(failureKey, err)
-	c.Data(err.Code, liberrors.MediaType, mustJSON(err))
+	c.Data(err.Code, kuterrors.MediaType, mustJSON(err))
 	c.Abort()
 }
 
 // Write is Fail for a plain net/http handler (no gin context) — e.g.
 // infrapi-cli's own loopback login listener, whose error responses a user
 // sees in their browser just like any API error.
-func Write(w http.ResponseWriter, err *liberrors.Error) {
-	w.Header().Set("Content-Type", liberrors.MediaType)
+func Write(w http.ResponseWriter, err *kuterrors.Error) {
+	w.Header().Set("Content-Type", kuterrors.MediaType)
 	w.WriteHeader(err.Code)
 	_, _ = w.Write(mustJSON(err))
 }
 
-func mustJSON(err *liberrors.Error) []byte {
+func mustJSON(err *kuterrors.Error) []byte {
 	data, marshalErr := err.MarshalJSON()
 	if marshalErr != nil {
 		// MarshalJSON on *Error never fails in practice (plain struct,
@@ -42,11 +42,11 @@ const failureKey = "httpapi.failure"
 
 // Failure is the error Fail answered the request with, if it did: the
 // audit's reason.
-func Failure(c *gin.Context) (*liberrors.Error, bool) {
+func Failure(c *gin.Context) (*kuterrors.Error, bool) {
 	v, ok := c.Get(failureKey)
 	if !ok {
 		return nil, false
 	}
-	err, ok := v.(*liberrors.Error)
+	err, ok := v.(*kuterrors.Error)
 	return err, ok
 }

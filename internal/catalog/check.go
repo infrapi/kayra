@@ -8,7 +8,7 @@ import (
 	"github.com/infrapi/kayra/internal/events"
 	"github.com/infrapi/kayra/internal/rbac"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 var (
@@ -47,7 +47,7 @@ func (r *Repository) findByShortName(platform, region, shortName string) (ApiReg
 // CheckNamespace is step 1 of every /check decision (see
 // rbac.RegisterAuthorizeRoute for the full order): namespace exists
 // (404). Any store failure other than store.ErrNotFound is a 500.
-func (r *Repository) CheckNamespace(namespace string) *liberrors.Error {
+func (r *Repository) CheckNamespace(namespace string) *kuterrors.Error {
 	const origin = "catalog.CheckNamespace"
 	if _, err := r.GetNamespace(namespace); err != nil {
 		return notFoundOrInternal(err, origin, "namespace %q not found", namespace)
@@ -72,7 +72,7 @@ func (r *Repository) CheckNamespace(namespace string) *liberrors.Error {
 //     a reason to refuse callers.
 //
 // Any store failure other than store.ErrNotFound is a 500.
-func (r *Repository) CheckApiSubscription(namespace, api, deploymentPlatform, deploymentRegion string) *liberrors.Error {
+func (r *Repository) CheckApiSubscription(namespace, api, deploymentPlatform, deploymentRegion string) *kuterrors.Error {
 	const origin = "catalog.CheckApiSubscription"
 
 	reg, err := r.GetClusterApiRegistration(deploymentPlatform, deploymentRegion, api)
@@ -92,14 +92,14 @@ func (r *Repository) CheckApiSubscription(namespace, api, deploymentPlatform, de
 	sub, err := r.GetNamespaceSubscription(namespace, api)
 	if err != nil {
 		if err == store.ErrNotFound {
-			return liberrors.New(http.StatusForbidden, origin, "namespace %q is not subscribed to api %q", namespace, api).
+			return kuterrors.New(http.StatusForbidden, origin, "namespace %q is not subscribed to api %q", namespace, api).
 				WithSolution("subscribe first: POST /apis/%s/v1/namespaces/%s/subscriptions with {\"api\": %q}", CatalogAPI, namespace, api)
 		}
-		return liberrors.Wrap(err, http.StatusInternalServerError, origin, "read subscription of namespace %q to api %q", namespace, api)
+		return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "read subscription of namespace %q to api %q", namespace, api)
 	}
 
 	if !sub.Active {
-		lerr := liberrors.New(http.StatusForbidden, origin, "subscription of namespace %q to api %q is not active yet (state %q): its initial sync has not completed, so the api is not ready", namespace, api, sub.State)
+		lerr := kuterrors.New(http.StatusForbidden, origin, "subscription of namespace %q to api %q is not active yet (state %q): its initial sync has not completed, so the api is not ready", namespace, api, sub.State)
 		if sub.State == SubscriptionStateError {
 			return lerr.WithSolution("the initial sync failed: ask the owner of api %q to check it, then trigger a re-sync with PUT /apis/%s/v1/namespaces/%s/subscriptions/%s/sync", api, CatalogAPI, namespace, api)
 		}
@@ -114,32 +114,32 @@ func (r *Repository) CheckApiSubscription(namespace, api, deploymentPlatform, de
 // resource the app doesn't have is answered as that, not as an RBAC
 // denial. An active subscription always has a spec (the sync that
 // activated it needed one); a missing one is a 503, never a pass.
-func (r *Repository) CheckApiResource(api, resource, verb, deploymentPlatform, deploymentRegion string) *liberrors.Error {
+func (r *Repository) CheckApiResource(api, resource, verb, deploymentPlatform, deploymentRegion string) *kuterrors.Error {
 	const origin = "catalog.CheckApiResource"
 
 	spec, err := r.GetApiSpec(deploymentPlatform, deploymentRegion, api)
 	if err != nil {
 		if err == store.ErrNotFound {
-			return liberrors.New(http.StatusServiceUnavailable, origin, "no openapi spec stored for api %q, so its resources can't be checked", api).
+			return kuterrors.New(http.StatusServiceUnavailable, origin, "no openapi spec stored for api %q, so its resources can't be checked", api).
 				WithRetryable(true).
 				WithSolution("the spec is fetched from the app at each sync: bump the registration's sync_id, and check the reconciler's logs")
 		}
-		return liberrors.Wrap(err, http.StatusInternalServerError, origin, "read openapi spec of api %q", api)
+		return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "read openapi spec of api %q", api)
 	}
 
 	res, found := findResource(spec.Resources, resource, true)
 	if !found {
 		if _, cluster := findResource(spec.Resources, resource, false); cluster {
-			return liberrors.New(http.StatusNotFound, origin, "resource %q of api %q is cluster-scoped: it can't be addressed in a namespace", resource, api)
+			return kuterrors.New(http.StatusNotFound, origin, "resource %q of api %q is cluster-scoped: it can't be addressed in a namespace", resource, api)
 		}
-		lerr := liberrors.New(http.StatusNotFound, origin, "api %q has no resource %q", api, resource)
+		lerr := kuterrors.New(http.StatusNotFound, origin, "api %q has no resource %q", api, resource)
 		if guess := closeResource(spec.Resources, resource); guess != "" {
 			return lerr.WithSolution("did you mean %q? List its resources with `infrapi-cli apis --api-group %s`", guess, api)
 		}
 		return lerr.WithSolution("list its resources with `infrapi-cli apis --api-group %s`", api)
 	}
 	if !containsString(res.Verbs, verb) {
-		return liberrors.New(http.StatusMethodNotAllowed, origin, "resource %q of api %q doesn't support %q (supported: %s)", resource, api, verb, strings.Join(res.Verbs, ", "))
+		return kuterrors.New(http.StatusMethodNotAllowed, origin, "resource %q of api %q doesn't support %q (supported: %s)", resource, api, verb, strings.Join(res.Verbs, ", "))
 	}
 	return nil
 }
@@ -147,7 +147,7 @@ func (r *Repository) CheckApiResource(api, resource, verb, deploymentPlatform, d
 // CheckApiClusterResource is a cluster-scoped /check's precheck: api is
 // registered here (404), its spec serves resource cluster-scoped (404),
 // and verb on it (405).
-func (r *Repository) CheckApiClusterResource(api, resource, verb, deploymentPlatform, deploymentRegion string) *liberrors.Error {
+func (r *Repository) CheckApiClusterResource(api, resource, verb, deploymentPlatform, deploymentRegion string) *kuterrors.Error {
 	const origin = "catalog.CheckApiClusterResource"
 	if _, err := r.GetClusterApiRegistration(deploymentPlatform, deploymentRegion, api); err != nil {
 		return notFoundOrInternal(err, origin, "api %q is not registered in %s/%s", api, deploymentPlatform, deploymentRegion)
@@ -155,21 +155,21 @@ func (r *Repository) CheckApiClusterResource(api, resource, verb, deploymentPlat
 	spec, err := r.GetApiSpec(deploymentPlatform, deploymentRegion, api)
 	if err != nil {
 		if err == store.ErrNotFound {
-			return liberrors.New(http.StatusServiceUnavailable, origin, "no openapi spec stored for api %q, so its resources can't be checked", api).
+			return kuterrors.New(http.StatusServiceUnavailable, origin, "no openapi spec stored for api %q, so its resources can't be checked", api).
 				WithRetryable(true).WithSolution("the spec is fetched from the app at each sync: register the api again")
 		}
-		return liberrors.Wrap(err, http.StatusInternalServerError, origin, "read openapi spec of api %q", api)
+		return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "read openapi spec of api %q", api)
 	}
 	res, found := findResource(spec.Resources, resource, false)
 	if !found {
 		if _, ns := findResource(spec.Resources, resource, true); ns {
-			return liberrors.New(http.StatusNotFound, origin, "resource %q of api %q is namespaced: it is addressed in a namespace", resource, api)
+			return kuterrors.New(http.StatusNotFound, origin, "resource %q of api %q is namespaced: it is addressed in a namespace", resource, api)
 		}
-		return liberrors.New(http.StatusNotFound, origin, "api %q has no cluster-scoped resource %q", api, resource).
+		return kuterrors.New(http.StatusNotFound, origin, "api %q has no cluster-scoped resource %q", api, resource).
 			WithSolution("list its resources with `infrapi-cli apis --api-group %s`", api)
 	}
 	if !containsString(res.Verbs, verb) {
-		return liberrors.New(http.StatusMethodNotAllowed, origin, "resource %q of api %q doesn't support %q (supported: %s)", resource, api, verb, strings.Join(res.Verbs, ", "))
+		return kuterrors.New(http.StatusMethodNotAllowed, origin, "resource %q of api %q doesn't support %q (supported: %s)", resource, api, verb, strings.Join(res.Verbs, ", "))
 	}
 	return nil
 }
@@ -205,17 +205,17 @@ func closeResource(resources []ApiResource, name string) string {
 // least one of the rule's resources (or be "*"). A registered api with
 // no spec yet (never synced) can't be checked, so its resources and
 // verbs are accepted as-is.
-func (r *Repository) ValidateRoleRules(rules []rbac.Rule, deploymentPlatform, deploymentRegion string) *liberrors.Error {
+func (r *Repository) ValidateRoleRules(rules []rbac.Rule, deploymentPlatform, deploymentRegion string) *kuterrors.Error {
 	return r.validateRules(rules, true, deploymentPlatform, deploymentRegion)
 }
 
 // ValidateClusterRoleRules is ValidateRoleRules for a global cluster role:
 // an app's resources it names must be ones its spec serves cluster-scoped.
-func (r *Repository) ValidateClusterRoleRules(rules []rbac.Rule, deploymentPlatform, deploymentRegion string) *liberrors.Error {
+func (r *Repository) ValidateClusterRoleRules(rules []rbac.Rule, deploymentPlatform, deploymentRegion string) *kuterrors.Error {
 	return r.validateRules(rules, false, deploymentPlatform, deploymentRegion)
 }
 
-func (r *Repository) validateRules(rules []rbac.Rule, namespaced bool, deploymentPlatform, deploymentRegion string) *liberrors.Error {
+func (r *Repository) validateRules(rules []rbac.Rule, namespaced bool, deploymentPlatform, deploymentRegion string) *kuterrors.Error {
 	const origin = "catalog.ValidateRoleRules"
 	scope := "namespaced"
 	if !namespaced {
@@ -230,17 +230,17 @@ func (r *Repository) validateRules(rules []rbac.Rule, namespaced bool, deploymen
 			}
 			if _, err := r.GetClusterApiRegistration(deploymentPlatform, deploymentRegion, api); err != nil {
 				if err == store.ErrNotFound {
-					return liberrors.New(http.StatusBadRequest, origin, "rules[%d]: api %q is not registered", i, api).
+					return kuterrors.New(http.StatusBadRequest, origin, "rules[%d]: api %q is not registered", i, api).
 						WithSolution("use the api's long name, as `infrapi-cli apis` lists it")
 				}
-				return liberrors.Wrap(err, http.StatusInternalServerError, origin, "read api registration %q", api)
+				return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "read api registration %q", api)
 			}
 			spec, err := r.GetApiSpec(deploymentPlatform, deploymentRegion, api)
 			if err == store.ErrNotFound {
 				continue
 			}
 			if err != nil {
-				return liberrors.Wrap(err, http.StatusInternalServerError, origin, "read openapi spec of api %q", api)
+				return kuterrors.Wrap(err, http.StatusInternalServerError, origin, "read openapi spec of api %q", api)
 			}
 
 			verbs := map[string]bool{}
@@ -257,7 +257,7 @@ func (r *Repository) validateRules(rules []rbac.Rule, namespaced bool, deploymen
 				}
 				res, ok := findResource(spec.Resources, name, namespaced)
 				if !ok {
-					lerr := liberrors.New(http.StatusBadRequest, origin, "rules[%d]: api %q has no %s resource %q", i, api, scope, name)
+					lerr := kuterrors.New(http.StatusBadRequest, origin, "rules[%d]: api %q has no %s resource %q", i, api, scope, name)
 					if guess := closeResource(spec.Resources, name); guess != "" {
 						return lerr.WithSolution("did you mean %q? List its resources with `infrapi-cli apis --api-group %s`", guess, api)
 					}
@@ -269,7 +269,7 @@ func (r *Repository) validateRules(rules []rbac.Rule, namespaced bool, deploymen
 			}
 			for _, v := range rule.Verbs {
 				if v != "*" && !verbs[v] {
-					return liberrors.New(http.StatusBadRequest, origin, "rules[%d]: none of resources %s of api %q supports %q", i, strings.Join(rule.Resources, ", "), api, v)
+					return kuterrors.New(http.StatusBadRequest, origin, "rules[%d]: none of resources %s of api %q supports %q", i, strings.Join(rule.Resources, ", "), api, v)
 				}
 			}
 		}

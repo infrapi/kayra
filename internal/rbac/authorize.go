@@ -167,7 +167,7 @@ func (r *Repository) clusterGroupsMatching(userID string, callerGroups []string)
 // callerGroups is granted verb on resource for api, within namespace,
 // via that namespace's own Group/Role/RoleBinding objects
 // (the Server's namespace groups/roles/rolebindings) — the check
-// infrapi/lib's auth package calls over HTTP so any app built on top of
+// infrapi/kut's auth package calls over HTTP so any app built on top of
 // it can authorize a request without storing or evaluating RBAC rules
 // itself. api is that app's own full API group URN (e.g.
 // "compute.infrapi.io"), matching how it's actually reachable

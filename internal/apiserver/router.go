@@ -1,5 +1,5 @@
 // Package apiserver wires every other internal package onto the gin
-// engine infrapi/lib's pkg/server builds, so main only has to call
+// engine infrapi/kut's pkg/server builds, so main only has to call
 // Build once.
 package apiserver
 
@@ -30,9 +30,9 @@ import (
 	"github.com/infrapi/kayra/internal/rbac"
 	"github.com/infrapi/kayra/internal/store"
 	"github.com/infrapi/kayra/internal/system"
-	libconfig "github.com/infrapi/lib/pkg/config"
-	liberrors "github.com/infrapi/lib/pkg/errors"
-	libserver "github.com/infrapi/lib/pkg/server"
+	kutconfig "github.com/infrapi/kut/pkg/config"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
+	kutserver "github.com/infrapi/kut/pkg/server"
 )
 
 // DefaultUserCacheTTL is used when a verified token carries no exp (a self
@@ -41,9 +41,9 @@ import (
 const DefaultUserCacheTTL = time.Hour
 
 // Build loads Kayra's business config, opens its store, and returns a
-// ready-to-run gin engine: the infrapi/lib discovery/metrics/docs
+// ready-to-run gin engine: the infrapi/kut discovery/metrics/docs
 // endpoints plus every Kayra route.
-func Build(appCfg *libconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*gin.Engine, error) {
+func Build(appCfg *kutconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*gin.Engine, error) {
 	var o options
 	for _, opt := range opts {
 		opt(&o)
@@ -116,12 +116,12 @@ func Build(appCfg *libconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*g
 	events.SetAPIDomain(apiDomain)
 	kayraapi.SetDomain(apiDomain)
 
-	// infrapi/lib serves its own endpoints (health, metrics, metadata,
+	// infrapi/kut serves its own endpoints (health, metrics, metadata,
 	// OpenAPI, docs) under each of Kayra's groups, about that group's
 	// routes: /apis/catalog.<domain>/v1/-/openapi.json. They answer
 	// without a token.
 	// Every request to them is checked against their contracts first.
-	engine, err := libserver.NewServerGin(appCfg, Roots(), libserver.WithOpenAPI(kayraapi.Served()...))
+	engine, err := kutserver.NewServerGin(appCfg, Roots(), kutserver.WithOpenAPI(kayraapi.Served()...))
 	if err != nil {
 		return nil, fmt.Errorf("apiserver: build gin engine: %w", err)
 	}
@@ -136,12 +136,12 @@ func Build(appCfg *libconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*g
 	engine.Use(auditRequests(o.auditor, Roots(), checkPath, "/apis/"+events.API+"/v1/"))
 
 	engine.NoRoute(func(c *gin.Context) {
-		httpapi.Fail(c, liberrors.New(http.StatusNotFound, "apiserver.NoRoute", "no route for %s %s", c.Request.Method, c.Request.URL.Path))
+		httpapi.Fail(c, kuterrors.New(http.StatusNotFound, "apiserver.NoRoute", "no route for %s %s", c.Request.Method, c.Request.URL.Path))
 	})
 
 	oidc.RegisterRoutes(engine, manager, baseURL)
 	// /.well-known/kayra.json: the domain, built-in groups and endpoints
-	// apps built on infrapi/lib and infrapi-cli discover instead of
+	// apps built on infrapi/kut and infrapi-cli discover instead of
 	// configuring them.
 	discovery.Register(engine, discovery.New(baseURL, apiDomain, discovery.Groups{
 		System: catalog.SystemAPI, Catalog: catalog.CatalogAPI, Authorization: rbac.AuthorizationAPI, Events: events.API,
@@ -250,7 +250,7 @@ func Build(appCfg *libconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*g
 	userinfoHandler := func(c *gin.Context) {
 		ac, ok := middleware.GetAuth(c)
 		if !ok {
-			httpapi.Fail(c, liberrors.New(http.StatusUnauthorized, "apiserver.Userinfo", "no authenticated caller on this request").
+			httpapi.Fail(c, kuterrors.New(http.StatusUnauthorized, "apiserver.Userinfo", "no authenticated caller on this request").
 				WithSolution("send a bearer token: run `infrapi-cli login`"))
 			return
 		}
@@ -265,7 +265,7 @@ func Build(appCfg *libconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*g
 			body[k] = v
 		}
 		// a token of the authorization server: what it was issued for, and
-		// to whom, for an app to check it is its own (infrapi/lib)
+		// to whom, for an app to check it is its own (infrapi/kut)
 		if ac.ClientID != "" {
 			body["aud"], body["client_id"] = ac.Audience, ac.ClientID
 		}
@@ -288,12 +288,12 @@ func Build(appCfg *libconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*g
 	if err != nil {
 		return nil, err
 	}
-	eventsResource := func(resource, verb string) *liberrors.Error {
+	eventsResource := func(resource, verb string) *kuterrors.Error {
 		if resource != events.Resource {
-			return liberrors.New(http.StatusNotFound, "events", "api %q serves %q only", events.API, events.Resource)
+			return kuterrors.New(http.StatusNotFound, "events", "api %q serves %q only", events.API, events.Resource)
 		}
 		if !slices.Contains([]string{"get", "list", "create", "patch"}, verb) {
-			return liberrors.New(http.StatusMethodNotAllowed, "events", "events: get, list, create or patch")
+			return kuterrors.New(http.StatusMethodNotAllowed, "events", "events: get, list, create or patch")
 		}
 		return nil
 	}
@@ -303,29 +303,29 @@ func Build(appCfg *libconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*g
 	// to it, and that subscription is active.
 	rbac.Register(routes, rbac.NewServer(rbac.ServerOptions{
 		Repo: rbacRepo,
-		ValidateClusterRoleRules: func(rules []rbac.Rule) *liberrors.Error {
+		ValidateClusterRoleRules: func(rules []rbac.Rule) *kuterrors.Error {
 			return catalogRepo.ValidateClusterRoleRules(rules, appCfg.AppPlatform, appCfg.AppRegion)
 		},
-		ValidateRoleRules: func(rules []rbac.Rule) *liberrors.Error {
+		ValidateRoleRules: func(rules []rbac.Rule) *kuterrors.Error {
 			return catalogRepo.ValidateRoleRules(rules, appCfg.AppPlatform, appCfg.AppRegion)
 		},
 		Tokens:  saTokens,
 		Auditor: o.auditor,
 		Prechecks: rbac.Prechecks{
 			Namespace: catalogRepo.CheckNamespace,
-			Api: func(namespace, api string) *liberrors.Error {
+			Api: func(namespace, api string) *kuterrors.Error {
 				if api == events.API {
 					return nil
 				}
 				return catalogRepo.CheckApiSubscription(namespace, api, appCfg.AppPlatform, appCfg.AppRegion)
 			},
-			Resource: func(api, resource, verb string) *liberrors.Error {
+			Resource: func(api, resource, verb string) *kuterrors.Error {
 				if api == events.API {
 					return eventsResource(resource, verb)
 				}
 				return catalogRepo.CheckApiResource(api, resource, verb, appCfg.AppPlatform, appCfg.AppRegion)
 			},
-			ClusterResource: func(api, resource, verb string) *liberrors.Error {
+			ClusterResource: func(api, resource, verb string) *kuterrors.Error {
 				if api == events.API {
 					return eventsResource(resource, verb)
 				}
@@ -367,7 +367,7 @@ func Build(appCfg *libconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*g
 			}
 			return rbacRepo.Authorize(ac.UserID, ac.Groups, namespace, events.API, events.Resource, verb)
 		},
-		Subscribed: func(namespace, api string) *liberrors.Error {
+		Subscribed: func(namespace, api string) *kuterrors.Error {
 			return catalogRepo.CheckApiSubscription(namespace, api, appCfg.AppPlatform, appCfg.AppRegion)
 		},
 	}))

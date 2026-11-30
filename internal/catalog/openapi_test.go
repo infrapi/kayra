@@ -48,7 +48,7 @@ func TestDeriveResources(t *testing.T) {
 		{"GET", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}"},
 		{"DELETE", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}"},
 		{"PATCH", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/refresh"},
-		// a collection under an item: listed, as infrapi/lib asks
+		// a collection under an item: listed, as infrapi/kut asks
 		{"GET", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/panels"},
 		{"GET", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/panels/{panel}"},
 		// gin-style params, as Kayra's own route table has them.

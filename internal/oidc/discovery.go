@@ -8,7 +8,7 @@ import (
 	"net/url"
 	"time"
 
-	"github.com/infrapi/lib/pkg/std"
+	"github.com/infrapi/kut/pkg/std"
 )
 
 // DiscoveryDoc is the subset of an OIDC discovery document Kayra needs.

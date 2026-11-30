@@ -14,7 +14,7 @@ import (
 	"github.com/infrapi/kayra/internal/httpapi"
 	"github.com/infrapi/kayra/internal/middleware"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // serve mounts s, every route of the rbac API (the generated Register),
@@ -526,10 +526,10 @@ func TestNamespaceRoleRulesValidated(t *testing.T) {
 	seedClusterRBAC(t, repo, testAdminGroup, testNamespace)
 
 	var calls int
-	engine := serve(NewServer(ServerOptions{Repo: repo, ValidateRoleRules: func(rules []Rule) *liberrors.Error {
+	engine := serve(NewServer(ServerOptions{Repo: repo, ValidateRoleRules: func(rules []Rule) *kuterrors.Error {
 		calls++
 		if len(rules) > 0 && len(rules[0].Resources) > 0 && rules[0].Resources[0] == "bad" {
-			return liberrors.New(http.StatusBadRequest, "test", "api %q has no namespaced resource %q", rules[0].Apis[0], "bad")
+			return kuterrors.New(http.StatusBadRequest, "test", "api %q has no namespaced resource %q", rules[0].Apis[0], "bad")
 		}
 		return nil
 	}}), fakeAuthGate(testAdmin, testAdminGroup))

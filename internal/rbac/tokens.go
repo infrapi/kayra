@@ -14,7 +14,7 @@ import (
 	gcrypto "github.com/infrapi/kayra/internal/crypto"
 	"github.com/infrapi/kayra/internal/identity"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // A user's personal access tokens, /apis/authorization.infrapi.io/v1/
@@ -34,31 +34,31 @@ func (s *Server) CreateToken(ctx context.Context, body api.Token) (api.Token, er
 	}
 	switch {
 	case identity.IsReserved(ac.UserID):
-		return api.Token{}, liberrors.New(http.StatusForbidden, origin, "%s is not a user: only a user gets a personal access token", ac.UserID).
+		return api.Token{}, kuterrors.New(http.StatusForbidden, origin, "%s is not a user: only a user gets a personal access token", ac.UserID).
 			WithSolution("ask the service account's token action for a new token")
 	case ac.TokenID != "":
-		return api.Token{}, liberrors.New(http.StatusForbidden, origin, "a personal access token creates no other").
+		return api.Token{}, kuterrors.New(http.StatusForbidden, origin, "a personal access token creates no other").
 			WithSolution("log in (infrapi-cli auth login), then create it")
 	}
 
 	name := strings.TrimSpace(body.Name)
 	if name == "" || len(name) > 64 {
-		return api.Token{}, liberrors.New(http.StatusBadRequest, origin, "name: what the token is for, 64 characters at most, like laptop")
+		return api.Token{}, kuterrors.New(http.StatusBadRequest, origin, "name: what the token is for, 64 characters at most, like laptop")
 	}
 	ttl := o.TTLs.Default
 	if body.ExpiresIn != "" {
 		if ttl, err = time.ParseDuration(body.ExpiresIn); err != nil || ttl <= 0 {
-			return api.Token{}, liberrors.New(http.StatusBadRequest, origin, "expires_in %q: a duration, like 720h", body.ExpiresIn)
+			return api.Token{}, kuterrors.New(http.StatusBadRequest, origin, "expires_in %q: a duration, like 720h", body.ExpiresIn)
 		}
 	}
 	if ttl > o.TTLs.Max {
-		return api.Token{}, liberrors.New(http.StatusBadRequest, origin, "expires_in %s: more than the %s a token may last", ttl, o.TTLs.Max)
+		return api.Token{}, kuterrors.New(http.StatusBadRequest, origin, "expires_in %s: more than the %s a token may last", ttl, o.TTLs.Max)
 	}
 	var scope *gcrypto.PatScope
 	if sc := body.Scope; sc.APIs != nil || sc.Verbs != nil {
 		scope = &gcrypto.PatScope{Apis: sc.APIs, Verbs: sc.Verbs}
 		if len(scope.Apis) == 0 || len(scope.Verbs) == 0 || slices.Contains(scope.Apis, "") || slices.Contains(scope.Verbs, "") {
-			return api.Token{}, liberrors.New(http.StatusBadRequest, origin, "scope: apis and verbs, neither empty, each wildcardable with \"*\"").
+			return api.Token{}, kuterrors.New(http.StatusBadRequest, origin, "scope: apis and verbs, neither empty, each wildcardable with \"*\"").
 				WithSolution(`like {"apis": ["compute.infrapi.io"], "verbs": ["get", "list"]}`)
 		}
 	}
@@ -168,7 +168,7 @@ func (s *Server) entry(ctx context.Context, id, user, verb, origin string) (gcry
 	key := o.Keys.PatIndex(user, id)
 	if err := store.GetJSON(o.Store, key, &e); err != nil {
 		if errors.Is(err, store.ErrNotFound) {
-			return e, "", liberrors.New(http.StatusNotFound, origin, "token %q not found", id)
+			return e, "", kuterrors.New(http.StatusNotFound, origin, "token %q not found", id)
 		}
 		return e, "", internal(err, origin)
 	}
@@ -186,7 +186,7 @@ func (s *Server) whose(ctx context.Context, user, verb, origin string) (string, 
 		return ac.UserID, nil
 	}
 	if s.o.PATs.CanManageOthers == nil || !s.o.PATs.CanManageOthers(ac, verb) {
-		return "", liberrors.New(http.StatusForbidden, origin, "not authorized to %s another user's tokens", verb)
+		return "", kuterrors.New(http.StatusForbidden, origin, "not authorized to %s another user's tokens", verb)
 	}
 	return user, nil
 }

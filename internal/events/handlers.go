@@ -22,7 +22,7 @@ import (
 	"github.com/infrapi/kayra/internal/identity"
 	"github.com/infrapi/kayra/internal/middleware"
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // Options configure the events API.
@@ -31,13 +31,13 @@ type Options struct {
 	Keys     store.Keys
 	Settings config.EventsSettings
 	// Namespace is a namespace that exists: nil, or a 404.
-	Namespace func(namespace string) *liberrors.Error
+	Namespace func(namespace string) *kuterrors.Error
 	// Authorize decides verb on events in namespace ("" the cluster's) by
 	// the RBAC: the namespace's roles, or the cluster's.
 	Authorize func(ac *middleware.AuthContext, namespace, verb string) (allowed bool, reason string, err error)
 	// Subscribed is namespace subscribed to api, its subscription active:
 	// nil, or why not. An API reports in such a namespace only.
-	Subscribed func(namespace, api string) *liberrors.Error
+	Subscribed func(namespace, api string) *kuterrors.Error
 	// Stdout receives each accepted event, a JSON line, with Settings.Stdout.
 	Stdout io.Writer
 	// Now is the clock, time.Now when nil.
@@ -120,7 +120,7 @@ func (s *Server) PatchEvent(ctx context.Context, id string, body api.EventPatch)
 func (s *Server) caller(ctx context.Context, ns string) (*middleware.AuthContext, error) {
 	ac, ok := middleware.AuthOf(ctx)
 	if !ok {
-		return nil, liberrors.New(http.StatusUnauthorized, "events", "not authenticated")
+		return nil, kuterrors.New(http.StatusUnauthorized, "events", "not authenticated")
 	}
 	if ns != "" && s.o.Namespace != nil {
 		if err := s.o.Namespace(ns); err != nil {
@@ -134,10 +134,10 @@ func (s *Server) caller(ctx context.Context, ns string) (*middleware.AuthContext
 func (s *Server) authorize(ac *middleware.AuthContext, ns, verb string) error {
 	allowed, reason, err := s.o.Authorize(ac, ns, verb)
 	if err != nil {
-		return liberrors.Wrap(err, http.StatusInternalServerError, "events", "")
+		return kuterrors.Wrap(err, http.StatusInternalServerError, "events", "")
 	}
 	if !allowed {
-		return liberrors.New(http.StatusForbidden, "events", "not authorized to %s events: %s", verb, reason)
+		return kuterrors.New(http.StatusForbidden, "events", "not authorized to %s events: %s", verb, reason)
 	}
 	return nil
 }
@@ -156,17 +156,17 @@ func (s *Server) create(ctx context.Context, ns string, body map[string]any) (ma
 	}
 	raw, err := json.Marshal(body)
 	if err != nil {
-		return nil, liberrors.New(http.StatusBadRequest, "events", "%s", err)
+		return nil, kuterrors.New(http.StatusBadRequest, "events", "%s", err)
 	}
 	evs, batch, err := decodeEvents(bytes.NewReader(raw))
 	if err != nil {
 		receivedTotal.WithLabelValues("invalid").Inc()
-		return nil, liberrors.New(http.StatusBadRequest, "events", "%s", err)
+		return nil, kuterrors.New(http.StatusBadRequest, "events", "%s", err)
 	}
 	for i := range evs {
 		if err := evs[i].validate(ns); err != nil {
 			receivedTotal.WithLabelValues("invalid").Add(float64(len(evs)))
-			return nil, liberrors.New(http.StatusBadRequest, "events", "items[%d]: %s", i, err)
+			return nil, kuterrors.New(http.StatusBadRequest, "events", "items[%d]: %s", i, err)
 		}
 	}
 	if err := s.mayReport(ac, ns, evs); err != nil {
@@ -176,7 +176,7 @@ func (s *Server) create(ctx context.Context, ns string, body map[string]any) (ma
 	if ok, wait := s.limit.take(ac.UserID, len(evs)); !ok {
 		receivedTotal.WithLabelValues("limited").Add(float64(len(evs)))
 		retryAfter(ctx, wait)
-		return nil, liberrors.New(http.StatusTooManyRequests, "events", "%s reports too many events: %g a second, %d at once", ac.UserID, s.o.Settings.PerSecond, s.o.Settings.Burst)
+		return nil, kuterrors.New(http.StatusTooManyRequests, "events", "%s reports too many events: %g a second, %d at once", ac.UserID, s.o.Settings.PerSecond, s.o.Settings.Burst)
 	}
 
 	now := s.o.Now().UTC()
@@ -185,7 +185,7 @@ func (s *Server) create(ctx context.Context, ns string, body map[string]any) (ma
 		e := &evs[i]
 		id, err := uuid.NewV7()
 		if err != nil {
-			return nil, liberrors.Wrap(err, http.StatusInternalServerError, "events", "")
+			return nil, kuterrors.Wrap(err, http.StatusInternalServerError, "events", "")
 		}
 		e.ID, e.ReceivedAt, e.Reporter = id.String(), now, ac.UserID
 		if e.Time.IsZero() {
@@ -195,7 +195,7 @@ func (s *Server) create(ctx context.Context, ns string, body map[string]any) (ma
 		kvs = append(kvs, store.KV{Key: s.o.Keys.Event(ns, e.ID), Value: data})
 	}
 	if err := s.o.Store.PutBatchTTL(kvs, s.o.Settings.TTL); err != nil {
-		return nil, liberrors.Wrap(err, http.StatusServiceUnavailable, "events", "")
+		return nil, kuterrors.Wrap(err, http.StatusServiceUnavailable, "events", "")
 	}
 	receivedTotal.WithLabelValues("accepted").Add(float64(len(evs)))
 	s.print(kvs)
@@ -205,7 +205,7 @@ func (s *Server) create(ctx context.Context, ns string, body map[string]any) (ma
 	}
 	res, err := httpapi.Convert[map[string]any](out)
 	if err != nil {
-		return nil, liberrors.Wrap(err, http.StatusInternalServerError, "events", "")
+		return nil, kuterrors.Wrap(err, http.StatusInternalServerError, "events", "")
 	}
 	return res, nil
 }
@@ -220,12 +220,12 @@ func (s *Server) mayReport(ac *middleware.AuthContext, ns string, evs []Event) e
 	}
 	for i, e := range evs {
 		if e.Regarding.API != group {
-			return liberrors.New(http.StatusForbidden, "events", "items[%d]: %s reports about its own objects only, not %q's", i, ac.UserID, e.Regarding.API)
+			return kuterrors.New(http.StatusForbidden, "events", "items[%d]: %s reports about its own objects only, not %q's", i, ac.UserID, e.Regarding.API)
 		}
 	}
 	if ns != "" && s.o.Subscribed != nil {
 		if err := s.o.Subscribed(ns, group); err != nil {
-			return liberrors.New(http.StatusForbidden, "events", "%s reports in the namespaces subscribed to it only: %s", ac.UserID, err.Message)
+			return kuterrors.New(http.StatusForbidden, "events", "%s reports in the namespaces subscribed to it only: %s", ac.UserID, err.Message)
 		}
 	}
 	return nil
@@ -293,22 +293,22 @@ func (s *Server) get(ctx context.Context, ns, id string) (api.Event, error) {
 func wire[T any](e T) (api.Event, error) {
 	out, err := httpapi.Convert[api.Event](e)
 	if err != nil {
-		return out, liberrors.Wrap(err, http.StatusInternalServerError, "events", "")
+		return out, kuterrors.Wrap(err, http.StatusInternalServerError, "events", "")
 	}
 	return out, nil
 }
 
-func (s *Server) read(ns, id string) (Event, *liberrors.Error) {
+func (s *Server) read(ns, id string) (Event, *kuterrors.Error) {
 	var e Event
 	data, err := s.o.Store.Get(s.o.Keys.Event(ns, id))
 	if errors.Is(err, store.ErrNotFound) {
-		return e, liberrors.New(http.StatusNotFound, "events", "event %q not found: it may have expired", id)
+		return e, kuterrors.New(http.StatusNotFound, "events", "event %q not found: it may have expired", id)
 	}
 	if err == nil {
 		err = json.Unmarshal(data, &e)
 	}
 	if err != nil {
-		return e, liberrors.Wrap(err, http.StatusInternalServerError, "events", "")
+		return e, kuterrors.Wrap(err, http.StatusInternalServerError, "events", "")
 	}
 	return e, nil
 }
@@ -326,18 +326,18 @@ func (s *Server) patch(ctx context.Context, ns, id string, body api.EventPatch) 
 		return api.Event{}, ferr
 	}
 	if e.Reporter != ac.UserID {
-		return api.Event{}, liberrors.New(http.StatusForbidden, "events", "only its reporter, %s, changes event %q", e.Reporter, e.ID)
+		return api.Event{}, kuterrors.New(http.StatusForbidden, "events", "only its reporter, %s, changes event %q", e.Reporter, e.ID)
 	}
 	series := Series{Count: int(body.Series.Count), LastObserved: body.Series.LastObserved}
 	if series.Count == 0 && series.LastObserved.IsZero() {
-		return api.Event{}, liberrors.New(http.StatusBadRequest, "events", `{"series": {"count": <n>, "last_observed": "<time>"}}, nothing else`)
+		return api.Event{}, kuterrors.New(http.StatusBadRequest, "events", `{"series": {"count": <n>, "last_observed": "<time>"}}, nothing else`)
 	}
 	if series.Count < 1 || (e.Series != nil && series.Count < e.Series.Count) {
-		return api.Event{}, liberrors.New(http.StatusBadRequest, "events", "series.count: 1 or more, never less than it was")
+		return api.Event{}, kuterrors.New(http.StatusBadRequest, "events", "series.count: 1 or more, never less than it was")
 	}
 	if ok, wait := s.limit.take(ac.UserID, 1); !ok {
 		retryAfter(ctx, wait)
-		return api.Event{}, liberrors.New(http.StatusTooManyRequests, "events", "%s reports too many events", ac.UserID)
+		return api.Event{}, kuterrors.New(http.StatusTooManyRequests, "events", "%s reports too many events", ac.UserID)
 	}
 	if series.LastObserved.IsZero() {
 		series.LastObserved = s.o.Now().UTC()
@@ -345,7 +345,7 @@ func (s *Server) patch(ctx context.Context, ns, id string, body api.EventPatch) 
 	e.Series = &series
 	data, _ := json.Marshal(e)
 	if err := s.o.Store.PutBatchTTL([]store.KV{{Key: s.o.Keys.Event(ns, e.ID), Value: data}}, s.o.Settings.TTL); err != nil {
-		return api.Event{}, liberrors.Wrap(err, http.StatusServiceUnavailable, "events", "")
+		return api.Event{}, kuterrors.Wrap(err, http.StatusServiceUnavailable, "events", "")
 	}
 	return wire(e)
 }
@@ -409,7 +409,7 @@ func (s *Server) list(ctx context.Context, ns string, q map[string]string, since
 	if limitParam != "" {
 		n, err := strconv.Atoi(limitParam)
 		if err != nil || n < 1 || n > maxLimit {
-			return nil, liberrors.New(http.StatusBadRequest, "events", "limit: 1 to %d", maxLimit)
+			return nil, kuterrors.New(http.StatusBadRequest, "events", "limit: 1 to %d", maxLimit)
 		}
 		limit = n
 	}
@@ -424,7 +424,7 @@ func (s *Server) list(ctx context.Context, ns string, q map[string]string, since
 		}
 		t, err := s.when(b.value)
 		if err != nil {
-			return nil, liberrors.New(http.StatusBadRequest, "events", "%s %q: a time (RFC 3339) or a duration back from now (1h)", b.name, b.value)
+			return nil, kuterrors.New(http.StatusBadRequest, "events", "%s %q: a time (RFC 3339) or a duration back from now (1h)", b.name, b.value)
 		}
 		*b.into = prefix + idAt(t)
 	}
@@ -434,7 +434,7 @@ func (s *Server) list(ctx context.Context, ns string, q map[string]string, since
 	for len(out) < limit && scanned < maxScanned {
 		page, err := s.o.Store.Range(from, to, pageSize, true)
 		if err != nil {
-			return nil, liberrors.Wrap(err, http.StatusServiceUnavailable, "events", "")
+			return nil, kuterrors.Wrap(err, http.StatusServiceUnavailable, "events", "")
 		}
 		for _, kv := range page {
 			var e Event
@@ -457,7 +457,7 @@ func (s *Server) list(ctx context.Context, ns string, q map[string]string, since
 	}
 	res, err := httpapi.Convert[[]api.Event](out)
 	if err != nil {
-		return nil, liberrors.Wrap(err, http.StatusInternalServerError, "events", "")
+		return nil, kuterrors.Wrap(err, http.StatusInternalServerError, "events", "")
 	}
 	return res, nil
 }

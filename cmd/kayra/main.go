@@ -25,8 +25,8 @@ import (
 	gconfig "github.com/infrapi/kayra/internal/config"
 	gcrypto "github.com/infrapi/kayra/internal/crypto"
 	gstore "github.com/infrapi/kayra/internal/store"
-	libconfig "github.com/infrapi/lib/pkg/config"
-	liblistener "github.com/infrapi/lib/pkg/listener"
+	kutconfig "github.com/infrapi/kut/pkg/config"
+	liblistener "github.com/infrapi/kut/pkg/listener"
 )
 
 // configEnvVar names the environment variable that sets the --config
@@ -85,7 +85,7 @@ func serveCommand() *cli.Command {
 				return err
 			}
 
-			appVars := libconfig.NewConfigFromMap(cfg.App.ToVariables(), cmd.String("config"))
+			appVars := kutconfig.NewConfigFromMap(cfg.App.ToVariables(), cmd.String("config"))
 			appCfg, err := appVars.GetAppConfig()
 			if err != nil {
 				return fmt.Errorf("resolve app: config: %w", err)
@@ -130,7 +130,7 @@ func runReconciler(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	appVars := libconfig.NewConfigFromMap(cfg.App.ToVariables(), cmd.String("config"))
+	appVars := kutconfig.NewConfigFromMap(cfg.App.ToVariables(), cmd.String("config"))
 	appCfg, err := appVars.GetAppConfig()
 	if err != nil {
 		return fmt.Errorf("resolve app: config: %w", err)
@@ -332,7 +332,7 @@ func runTokenMint(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	appCfg, err := libconfig.NewConfigFromMap(cfg.App.ToVariables(), cmd.String("config")).GetAppConfig()
+	appCfg, err := kutconfig.NewConfigFromMap(cfg.App.ToVariables(), cmd.String("config")).GetAppConfig()
 	if err != nil {
 		return fmt.Errorf("token mint: resolve app: config: %w", err)
 	}

@@ -11,7 +11,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/infrapi/lib/pkg/std"
+	"github.com/infrapi/kut/pkg/std"
 
 	"github.com/infrapi/kayra/internal/config"
 	"github.com/infrapi/kayra/internal/store"

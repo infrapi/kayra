@@ -11,7 +11,7 @@ import "github.com/infrapi/kayra/internal/httpapi"
 ```
 
 Centralises how every Kayra handler turns an error into an HTTP response,
-using [infrapi/lib's `pkg/errors`](https://infrapi.github.io/lib/packages/errors/)
+using [infrapi/kut's `pkg/errors`](https://infrapi.github.io/kut/packages/errors/)
 RFC 9457 problem-detail payload.
 
 ```go
@@ -23,7 +23,7 @@ aborts the gin context, so no further handler in the chain runs — a
 middleware refusing a request included. This is what Kayra's own gin middlewares ([middleware](middleware.md),
 the routes outside the contracts) call on failure. The handlers generated
 from the [contracts](../development.md#contracts) return an error instead,
-which the generated `Register` answers with infrapi/lib's
+which the generated `Register` answers with infrapi/kut's
 `server.AbortError`: the same problem document, so every error response
 across the whole API has the identical shape, its `solution` included.
 

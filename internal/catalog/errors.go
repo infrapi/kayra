@@ -4,7 +4,7 @@ import (
 	"net/http"
 
 	"github.com/infrapi/kayra/internal/store"
-	liberrors "github.com/infrapi/lib/pkg/errors"
+	kuterrors "github.com/infrapi/kut/pkg/errors"
 )
 
 // notFoundOrInternal turns a Repository Get error into a 404 when it is
@@ -13,9 +13,9 @@ import (
 // Deliberately duplicated from internal/rbac's identical helper rather
 // than shared: it's eight lines with no state, and importing rbac just
 // for this would be a worse trade than the duplication.
-func notFoundOrInternal(err error, origin, format string, args ...any) *liberrors.Error {
+func notFoundOrInternal(err error, origin, format string, args ...any) *kuterrors.Error {
 	if err == store.ErrNotFound {
-		return liberrors.New(http.StatusNotFound, origin, format, args...)
+		return kuterrors.New(http.StatusNotFound, origin, format, args...)
 	}
-	return liberrors.Wrap(err, http.StatusInternalServerError, origin, format, args...)
+	return kuterrors.Wrap(err, http.StatusInternalServerError, origin, format, args...)
 }
