@@ -273,6 +273,13 @@ components:
         solution: {type: string, description: What to do about it.}
         retryable: {type: boolean, description: Whether the same request may succeed later.}
 
+    ObjectMetadata:
+      type: object
+      description: When Kayra wrote an object, server-owned.
+      properties:
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
+        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
+
     ApiRegistration:
       type: object
       description: An API registered in Kayra's platform and region.
@@ -322,8 +329,7 @@ components:
           x-infrapi-terraform: {stable: true}
           description: Set at creation, kept by every write; the API's tokens carry it.
         identity: {$ref: '#/components/schemas/ApiIdentity'}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
-        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
+        metadata: {$ref: '#/components/schemas/ObjectMetadata', readOnly: true}
 
     ApiRegistrationRef:
       type: object
@@ -442,5 +448,4 @@ components:
         current_sync_id: {type: string, readOnly: true, description: The API's sync_id it was last reconciled to.}
         expected_sync_id: {type: string, readOnly: true, description: The API's current sync_id.}
         synced: {type: boolean, readOnly: true, description: Whether it is active and at the API's sync_id.}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
-        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
+        metadata: {$ref: '#/components/schemas/ObjectMetadata', readOnly: true}

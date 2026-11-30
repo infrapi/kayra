@@ -109,7 +109,7 @@ The request bodies and answers are the contract's types (package `api`),
 converted to and from the stored ones with
 [`httpapi.Convert`](httpapi.md#context-and-conversion). The contract is
 checked before a method runs: a field it marks `readOnly` (`uid`,
-`created_at`) in a request is a `400`, and so is a key of a `jwks` with a
+`metadata.created_at`) in a request is a `400`, and so is a key of a `jwks` with a
 private member, `d` (its `JWK` schema allows no other property).
 
 - **Cluster** — full CRUD at

@@ -457,10 +457,10 @@ func TestReconcilerReconcileFailureLeavesSubscriptionUnsynced(t *testing.T) {
 	}
 	// Marking the failure must not keep re-triggering the Reconciler:
 	// once State is error, a further failure writes nothing.
-	settled := got.UpdatedAt
+	settled := got.Metadata.UpdatedAt
 	time.Sleep(300 * time.Millisecond)
-	if again, err := repo.GetNamespaceSubscription("myns", "vault"); err != nil || !again.UpdatedAt.Equal(settled) {
-		t.Fatalf("subscription kept being rewritten after the failure (updated_at %v -> %v, err %v): reconcile/mark-error loop", settled, again.UpdatedAt, err)
+	if again, err := repo.GetNamespaceSubscription("myns", "vault"); err != nil || !again.Metadata.UpdatedAt.Equal(settled) {
+		t.Fatalf("subscription kept being rewritten after the failure (updated_at %v -> %v, err %v): reconcile/mark-error loop", settled, again.Metadata.UpdatedAt, err)
 	}
 
 	if err := repo.PutClusterApiRegistration(&ApiRegistration{

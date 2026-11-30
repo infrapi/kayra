@@ -31,7 +31,7 @@ func validateNamespaceRoleBinding(repo *Repository, namespace string, rb RoleBin
 	if err != nil {
 		return notFoundOrInternal(err, "rbac.NamespaceRoleBinding", "role %q not found", rb.Role)
 	}
-	if role.Metadata != rb.Metadata {
+	if !role.Metadata.SameScope(rb.Metadata) {
 		return liberrors.New(http.StatusConflict, "rbac.NamespaceRoleBinding", "role %q metadata does not match binding metadata", rb.Role)
 	}
 
@@ -40,7 +40,7 @@ func validateNamespaceRoleBinding(repo *Repository, namespace string, rb RoleBin
 		if err != nil {
 			return notFoundOrInternal(err, "rbac.NamespaceRoleBinding", "group %q not found", groupName)
 		}
-		if g.Metadata != rb.Metadata {
+		if !g.Metadata.SameScope(rb.Metadata) {
 			return liberrors.New(http.StatusConflict, "rbac.NamespaceRoleBinding", "group %q metadata does not match binding metadata", groupName)
 		}
 	}

@@ -28,7 +28,7 @@ type subscriptionResponse struct {
 	// never affects access: an active subscription works either way.
 	// Same name and meaning as GET .../apiregistrations/:name/status.
 	Synced bool `json:"synced"`
-	store.Timestamps
+	store.ObjectMeta
 }
 
 // buildSubscriptionResponse reads sub's api registration for its
@@ -42,7 +42,7 @@ func buildSubscriptionResponse(repo *Repository, sub Subscription, deploymentPla
 		Active:        sub.Active,
 		State:         sub.State,
 		CurrentSyncID: sub.CurrentSyncID,
-		Timestamps:    sub.Timestamps,
+		ObjectMeta:    sub.ObjectMeta,
 	}
 	if reg, err := repo.GetClusterApiRegistration(deploymentPlatform, deploymentRegion, sub.ApiName); err == nil {
 		resp.ExpectedSyncID = reg.SyncID

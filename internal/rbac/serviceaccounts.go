@@ -186,7 +186,7 @@ func (s *Server) UpdateServiceAccount(ctx context.Context, namespace, name strin
 		return api.ServiceAccount{}, err
 	}
 	// its identity is not the request's to change
-	sa.Name, sa.UID, sa.CreatedAt = name, old.UID, old.CreatedAt
+	sa.Name, sa.UID, sa.Metadata.CreatedAt = name, old.UID, old.Metadata.CreatedAt
 	if err := validateServiceAccount(sa, s.o.Tokens, origin); err != nil {
 		return api.ServiceAccount{}, err
 	}

@@ -77,6 +77,14 @@ type Problem struct {
 	Retryable bool `json:"retryable,omitzero"`
 }
 
+// ObjectMetadata: When Kayra wrote an object, server-owned.
+type ObjectMetadata struct {
+	// When it was created.
+	CreatedAt time.Time `json:"created_at,omitzero"`
+	// When it was last written.
+	UpdatedAt time.Time `json:"updated_at,omitzero"`
+}
+
 // ApiRegistration: An API registered in Kayra's platform and region.
 type ApiRegistration struct {
 	// The API's group, its full name, compute.infrapi.io.
@@ -110,12 +118,9 @@ type ApiRegistration struct {
 	// How the reconciler tells its app, a key of reconciler.mode in Kayra's configuration; reconciler.default_mode when empty.
 	Mode string `json:"mode,omitzero"`
 	// Set at creation, kept by every write; the API's tokens carry it.
-	UID      string      `json:"uid,omitzero"`
-	Identity ApiIdentity `json:"identity,omitzero"`
-	// When it was created.
-	CreatedAt time.Time `json:"created_at,omitzero"`
-	// When it was last written.
-	UpdatedAt time.Time `json:"updated_at,omitzero"`
+	UID      string         `json:"uid,omitzero"`
+	Identity ApiIdentity    `json:"identity,omitzero"`
+	Metadata ObjectMetadata `json:"metadata,omitzero"`
 }
 
 // ApiRegistrationRef: A registration, by platform, region and name.
@@ -220,11 +225,8 @@ type Subscription struct {
 	// The API's current sync_id.
 	ExpectedSyncID string `json:"expected_sync_id"`
 	// Whether it is active and at the API's sync_id.
-	Synced bool `json:"synced"`
-	// When it was created.
-	CreatedAt time.Time `json:"created_at,omitzero"`
-	// When it was last written.
-	UpdatedAt time.Time `json:"updated_at,omitzero"`
+	Synced   bool           `json:"synced"`
+	Metadata ObjectMetadata `json:"metadata,omitzero"`
 }
 
 // Event: Something that happened to an object.
@@ -288,7 +290,7 @@ type EventPatch struct {
 	Series Series `json:"series"`
 }
 
-// Metadata: Where an RBAC object applies.
+// Metadata: Where an RBAC object applies, and when Kayra wrote it.
 type Metadata struct {
 	// Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.
 	Namespace string `json:"namespace,omitzero"`
@@ -296,6 +298,10 @@ type Metadata struct {
 	Region string `json:"region,omitzero"`
 	// Its platform.
 	Platform string `json:"platform,omitzero"`
+	// When it was created.
+	CreatedAt time.Time `json:"created_at,omitzero"`
+	// When it was last written.
+	UpdatedAt time.Time `json:"updated_at,omitzero"`
 }
 
 // Group: Who: external groups, users, the namespace's service accounts and registered APIs. Any one list is enough to be a member; an entry of groups or users may be "*".
@@ -313,10 +319,6 @@ type Group struct {
 	Serviceaccounts []string `json:"serviceaccounts,omitzero"`
 	// Registered APIs, by group, calling with their own identity; exact names.
 	APIs []string `json:"apis,omitzero"`
-	// When it was created.
-	CreatedAt time.Time `json:"created_at,omitzero"`
-	// When it was last written.
-	UpdatedAt time.Time `json:"updated_at,omitzero"`
 }
 
 // Rule: What a role grants; each entry may be "*".
@@ -338,10 +340,6 @@ type Role struct {
 	Metadata    Metadata `json:"metadata,omitzero"`
 	// What it grants.
 	Rules []Rule `json:"rules,omitzero"`
-	// When it was created.
-	CreatedAt time.Time `json:"created_at,omitzero"`
-	// When it was last written.
-	UpdatedAt time.Time `json:"updated_at,omitzero"`
 }
 
 // RoleBinding: A role granted to groups, of the same metadata.
@@ -355,10 +353,6 @@ type RoleBinding struct {
 	Role string `json:"role"`
 	// The groups, by name.
 	Groups []string `json:"groups,omitzero"`
-	// When it was created.
-	CreatedAt time.Time `json:"created_at,omitzero"`
-	// When it was last written.
-	UpdatedAt time.Time `json:"updated_at,omitzero"`
 }
 
 // ServiceAccount: A namespace's machine identity, system:serviceaccount:<namespace>:<name>. It holds no secret: its tokens are asked for, short-lived.
@@ -373,10 +367,6 @@ type ServiceAccount struct {
 	JWKS JWKS   `json:"jwks,omitzero"`
 	// Platforms' identity tokens trusted as it, a CI job's say.
 	FederatedCredentials []FederatedCredential `json:"federated_credentials,omitzero"`
-	// When it was created.
-	CreatedAt time.Time `json:"created_at,omitzero"`
-	// When it was last written.
-	UpdatedAt time.Time `json:"updated_at,omitzero"`
 }
 
 // ServiceAccountTokenRequest: A service account token's lifetime and audience.
@@ -459,9 +449,6 @@ type Namespace struct {
 	// Its name, a DNS label.
 	Name string `json:"name"`
 	// Set by the reconciler once the namespace is provisioned.
-	Active bool `json:"active"`
-	// When it was created.
-	CreatedAt time.Time `json:"created_at,omitzero"`
-	// When it was last written.
-	UpdatedAt time.Time `json:"updated_at,omitzero"`
+	Active   bool           `json:"active"`
+	Metadata ObjectMetadata `json:"metadata,omitzero"`
 }

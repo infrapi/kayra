@@ -52,7 +52,7 @@ and the code that serves it is generated from it.
 The contracts are written for the domain `infrapi.io`, and Kayra serves them
 under its own, `app.api_domain` (`api.SetDomain`). Every request is checked
 against them before a handler runs: a field the contract marks `readOnly`
-(`uid`, `created_at`) is refused in a request. Each one is served at
+(`uid`, `metadata.created_at`) is refused in a request. Each one is served at
 `/apis/<group>/v1/-/openapi/<name>/v1.yaml`, merged into
 `/apis/<group>/v1/-/openapi.json`, and browsable at `/apis/<group>/v1/-/docs`.
 

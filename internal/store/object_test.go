@@ -8,7 +8,7 @@ import (
 
 type testObject struct {
 	Name string `json:"name"`
-	Timestamps
+	ObjectMeta
 }
 
 // withClock makes Now return each of times in turn, restoring it after t.
@@ -47,8 +47,8 @@ func TestPutObjectStampsCreateAndUpdate(t *testing.T) {
 	if err := PutObject(s, key, &created); err != nil {
 		t.Fatalf("PutObject create: %v", err)
 	}
-	if !created.CreatedAt.Equal(t1) || !created.UpdatedAt.Equal(t1) {
-		t.Fatalf("create stamped %v/%v, want both %v", created.CreatedAt, created.UpdatedAt, t1)
+	if !created.Metadata.CreatedAt.Equal(t1) || !created.Metadata.UpdatedAt.Equal(t1) {
+		t.Fatalf("create stamped %v/%v, want both %v", created.Metadata.CreatedAt, created.Metadata.UpdatedAt, t1)
 	}
 
 	// An update built from scratch (as a PUT handler does) carries no
@@ -57,11 +57,11 @@ func TestPutObjectStampsCreateAndUpdate(t *testing.T) {
 	if err := PutObject(s, key, &updated); err != nil {
 		t.Fatalf("PutObject update: %v", err)
 	}
-	if !updated.CreatedAt.Equal(t1) {
-		t.Fatalf("update CreatedAt = %v, want preserved %v", updated.CreatedAt, t1)
+	if !updated.Metadata.CreatedAt.Equal(t1) {
+		t.Fatalf("update CreatedAt = %v, want preserved %v", updated.Metadata.CreatedAt, t1)
 	}
-	if !updated.UpdatedAt.Equal(t2) {
-		t.Fatalf("update UpdatedAt = %v, want %v", updated.UpdatedAt, t2)
+	if !updated.Metadata.UpdatedAt.Equal(t2) {
+		t.Fatalf("update UpdatedAt = %v, want %v", updated.Metadata.UpdatedAt, t2)
 	}
 
 	var stored testObject
@@ -79,22 +79,22 @@ func TestPutObjectIgnoresClientTimestamps(t *testing.T) {
 	s := newTestStore(t)
 
 	forged := time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC)
-	obj := testObject{Name: "a", Timestamps: Timestamps{CreatedAt: forged, UpdatedAt: forged}}
+	obj := testObject{Name: "a", ObjectMeta: ObjectMeta{Metadata: Timestamps{CreatedAt: forged, UpdatedAt: forged}}}
 	if err := PutObject(s, "/kayra/obj/config", &obj); err != nil {
 		t.Fatalf("PutObject: %v", err)
 	}
-	if !obj.CreatedAt.Equal(now) || !obj.UpdatedAt.Equal(now) {
-		t.Fatalf("stamped %v/%v, want both %v", obj.CreatedAt, obj.UpdatedAt, now)
+	if !obj.Metadata.CreatedAt.Equal(now) || !obj.Metadata.UpdatedAt.Equal(now) {
+		t.Fatalf("stamped %v/%v, want both %v", obj.Metadata.CreatedAt, obj.Metadata.UpdatedAt, now)
 	}
 }
 
-func TestPutObjectBackfillsLegacyRecord(t *testing.T) {
+func TestPutObjectStampsUnstampedRecord(t *testing.T) {
 	now := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
 	withClock(t, now)
 	s := newTestStore(t)
 	const key = "/kayra/obj/config"
 
-	// A record written before timestamps existed.
+	// A record with no timestamps.
 	if err := s.Put(key, []byte(`{"name":"a"}`)); err != nil {
 		t.Fatalf("Put: %v", err)
 	}
@@ -102,18 +102,18 @@ func TestPutObjectBackfillsLegacyRecord(t *testing.T) {
 	if err := PutObject(s, key, &obj); err != nil {
 		t.Fatalf("PutObject: %v", err)
 	}
-	if !obj.CreatedAt.Equal(now) || !obj.UpdatedAt.Equal(now) {
-		t.Fatalf("stamped %v/%v, want both %v", obj.CreatedAt, obj.UpdatedAt, now)
+	if !obj.Metadata.CreatedAt.Equal(now) || !obj.Metadata.UpdatedAt.Equal(now) {
+		t.Fatalf("stamped %v/%v, want both %v", obj.Metadata.CreatedAt, obj.Metadata.UpdatedAt, now)
 	}
 }
 
-func TestTimestampsJSONIsFlattened(t *testing.T) {
+func TestTimestampsJSONInMetadata(t *testing.T) {
 	ts := time.Date(2026, 1, 1, 10, 0, 0, 0, time.UTC)
-	data, err := json.Marshal(testObject{Name: "a", Timestamps: Timestamps{CreatedAt: ts, UpdatedAt: ts}})
+	data, err := json.Marshal(testObject{Name: "a", ObjectMeta: ObjectMeta{Metadata: Timestamps{CreatedAt: ts, UpdatedAt: ts}}})
 	if err != nil {
 		t.Fatalf("Marshal: %v", err)
 	}
-	want := `{"name":"a","created_at":"2026-01-01T10:00:00Z","updated_at":"2026-01-01T10:00:00Z"}`
+	want := `{"name":"a","metadata":{"created_at":"2026-01-01T10:00:00Z","updated_at":"2026-01-01T10:00:00Z"}}`
 	if string(data) != want {
 		t.Fatalf("Marshal = %s, want %s", data, want)
 	}

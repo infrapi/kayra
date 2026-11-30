@@ -18,7 +18,7 @@ func validateClusterRoleBinding(repo *Repository, rb RoleBinding) *liberrors.Err
 	if err != nil {
 		return liberrors.Wrap(err, http.StatusNotFound, "rbac.ClusterRoleBinding", "role %q not found", rb.Role)
 	}
-	if role.Metadata != rb.Metadata {
+	if !role.Metadata.SameScope(rb.Metadata) {
 		return liberrors.New(http.StatusConflict, "rbac.ClusterRoleBinding", "role %q metadata does not match binding metadata", rb.Role)
 	}
 
@@ -27,7 +27,7 @@ func validateClusterRoleBinding(repo *Repository, rb RoleBinding) *liberrors.Err
 		if err != nil {
 			return liberrors.Wrap(err, http.StatusNotFound, "rbac.ClusterRoleBinding", "group %q not found", groupName)
 		}
-		if g.Metadata != rb.Metadata {
+		if !g.Metadata.SameScope(rb.Metadata) {
 			return liberrors.New(http.StatusConflict, "rbac.ClusterRoleBinding", "group %q metadata does not match binding metadata", groupName)
 		}
 	}

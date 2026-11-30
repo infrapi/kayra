@@ -113,6 +113,13 @@ components:
         solution: {type: string, description: What to do about it.}
         retryable: {type: boolean, description: Whether the same request may succeed later.}
 
+    ObjectMetadata:
+      type: object
+      description: When Kayra wrote an object, server-owned.
+      properties:
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
+        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
+
     Namespace:
       type: object
       description: A namespace.
@@ -127,5 +134,4 @@ components:
           type: boolean
           readOnly: true
           description: Set by the reconciler once the namespace is provisioned.
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
-        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
+        metadata: {$ref: '#/components/schemas/ObjectMetadata', readOnly: true}

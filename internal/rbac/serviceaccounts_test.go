@@ -74,7 +74,7 @@ func TestServiceAccountCRUD(t *testing.T) {
 		t.Fatalf("update: %d %s", w.Code, w.Body)
 	}
 	got, _ := repo.GetNamespaceServiceAccount("myns", "deployer")
-	if got.UID != created.UID || got.Description != "the CI" || got.Name != "deployer" || !got.CreatedAt.Equal(created.CreatedAt) {
+	if got.UID != created.UID || got.Description != "the CI" || got.Name != "deployer" || !got.Metadata.CreatedAt.Equal(created.Metadata.CreatedAt) {
 		t.Fatalf("updated = %+v: name, uid and creation kept, description changed", got)
 	}
 

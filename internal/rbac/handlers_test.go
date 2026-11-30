@@ -488,7 +488,7 @@ func TestClusterGroupTimestamps(t *testing.T) {
 	forged := time.Date(1999, 1, 1, 0, 0, 0, 0, time.UTC)
 
 	w := doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clustergroups",
-		Group{Name: "g1", Timestamps: store.Timestamps{CreatedAt: forged, UpdatedAt: forged}})
+		Group{Name: "g1", Metadata: Metadata{Timestamps: store.Timestamps{CreatedAt: forged, UpdatedAt: forged}}})
 	if w.Code != http.StatusCreated {
 		t.Fatalf("create: status %d, body %s", w.Code, w.Body)
 	}
@@ -496,8 +496,8 @@ func TestClusterGroupTimestamps(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &created); err != nil {
 		t.Fatalf("unmarshal create: %v", err)
 	}
-	if !created.CreatedAt.Equal(t1) || !created.UpdatedAt.Equal(t1) {
-		t.Fatalf("create: created_at/updated_at = %v/%v, want both %v", created.CreatedAt, created.UpdatedAt, t1)
+	if !created.Metadata.CreatedAt.Equal(t1) || !created.Metadata.UpdatedAt.Equal(t1) {
+		t.Fatalf("create: created_at/updated_at = %v/%v, want both %v", created.Metadata.CreatedAt, created.Metadata.UpdatedAt, t1)
 	}
 
 	w = doJSON(t, engine, http.MethodPut, "/apis/authorization.infrapi.io/v1/clustergroups/g1", Group{Description: "v2"})
@@ -509,11 +509,11 @@ func TestClusterGroupTimestamps(t *testing.T) {
 	if err := json.Unmarshal(w.Body.Bytes(), &got); err != nil {
 		t.Fatalf("unmarshal get: %v", err)
 	}
-	if !got.CreatedAt.Equal(t1) {
-		t.Fatalf("after update: created_at = %v, want preserved %v", got.CreatedAt, t1)
+	if !got.Metadata.CreatedAt.Equal(t1) {
+		t.Fatalf("after update: created_at = %v, want preserved %v", got.Metadata.CreatedAt, t1)
 	}
-	if !got.UpdatedAt.Equal(t2) {
-		t.Fatalf("after update: updated_at = %v, want %v", got.UpdatedAt, t2)
+	if !got.Metadata.UpdatedAt.Equal(t2) {
+		t.Fatalf("after update: updated_at = %v, want %v", got.Metadata.UpdatedAt, t2)
 	}
 }
 

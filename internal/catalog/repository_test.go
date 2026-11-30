@@ -239,8 +239,8 @@ func TestSubscriptionSyncStateTransitions(t *testing.T) {
 	if err := repo.MarkSubscriptionError("myns", "vault"); err != nil {
 		t.Fatal(err)
 	}
-	if again, _ := repo.GetNamespaceSubscription("myns", "vault"); !again.UpdatedAt.Equal(failed.UpdatedAt) {
-		t.Fatalf("a repeat failure rewrote the subscription (updated_at %v -> %v)", failed.UpdatedAt, again.UpdatedAt)
+	if again, _ := repo.GetNamespaceSubscription("myns", "vault"); !again.Metadata.UpdatedAt.Equal(failed.Metadata.UpdatedAt) {
+		t.Fatalf("a repeat failure rewrote the subscription (updated_at %v -> %v)", failed.Metadata.UpdatedAt, again.Metadata.UpdatedAt)
 	}
 
 	if err := repo.SetSubscriptionSyncID("myns", "vault", "v2"); err != nil {

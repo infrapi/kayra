@@ -736,7 +736,7 @@ components:
 
     Metadata:
       type: object
-      description: Where an RBAC object applies.
+      description: Where an RBAC object applies, and when Kayra wrote it.
       properties:
         namespace:
           type: string
@@ -746,6 +746,8 @@ components:
             otherwise.
         region: {type: string, description: Its region.}
         platform: {type: string, description: Its platform.}
+        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
+        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     Group:
       type: object
@@ -774,8 +776,6 @@ components:
           type: array
           description: Registered APIs, by group, calling with their own identity; exact names.
           items: {type: string}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
-        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     Rule:
       type: object
@@ -806,8 +806,6 @@ components:
           type: array
           description: What it grants.
           items: {$ref: '#/components/schemas/Rule'}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
-        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     RoleBinding:
       type: object
@@ -822,8 +820,6 @@ components:
           type: array
           description: The groups, by name.
           items: {type: string}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
-        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     ServiceAccount:
       type: object
@@ -845,8 +841,6 @@ components:
           type: array
           description: Platforms' identity tokens trusted as it, a CI job's say.
           items: {$ref: '#/components/schemas/FederatedCredential'}
-        created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}
-        updated_at: {type: string, format: date-time, readOnly: true, description: When it was last written.}
 
     ServiceAccountTokenRequest:
       type: object

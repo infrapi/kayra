@@ -48,7 +48,7 @@ type ApiSpec struct {
 	// identity's jwks_from is spec (FetchJWKS).
 	JWKS *oidc.JWKSet `json:"jwks,omitempty"`
 
-	store.Timestamps
+	store.ObjectMeta
 }
 
 // ApiResource is one resource an api serves, as infrapi-cli api-resources

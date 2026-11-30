@@ -53,7 +53,7 @@ func (s *Server) visible(ctx context.Context, verb, origin string) (all bool, me
 }
 
 func namespaceOf(n catalog.Namespace) api.Namespace {
-	return api.Namespace{Name: n.Name, Active: n.Active, CreatedAt: n.CreatedAt, UpdatedAt: n.UpdatedAt}
+	return api.Namespace{Name: n.Name, Active: n.Active, Metadata: api.ObjectMetadata{CreatedAt: n.Metadata.CreatedAt, UpdatedAt: n.Metadata.UpdatedAt}}
 }
 
 func notFoundOrInternal(err error, origin, format string, args ...any) *liberrors.Error {

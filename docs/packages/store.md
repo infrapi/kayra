@@ -174,23 +174,36 @@ data (a group's `/members`, say).
 ## Timestamps
 
 Every resource Kayra persists — [`rbac`](rbac.md)'s `Group`/`Role`/
-`RoleBinding` and `internal/catalog`'s `ApiRegistration`/`Namespace`/
-`Subscription` — embeds `store.Timestamps` and is written through
-`PutObject`, never `PutJSON` directly:
+`RoleBinding`/`ServiceAccount` and `internal/catalog`'s
+`ApiRegistration`/`Namespace`/`Subscription` — carries `store.Timestamps`
+in its metadata, and is written through `PutObject`, never `PutJSON`
+directly. `rbac.Metadata` embeds them beside the namespace, region and
+platform; an object with no metadata of its own embeds `store.ObjectMeta`:
 
 ```go
-type Group struct {
-	Name string `json:"name"`
+type Metadata struct { // rbac
+	Namespace string `json:"namespace"`
 	// ...
 	store.Timestamps `yaml:",inline"` // created_at, updated_at
+}
+
+type Namespace struct { // catalog
+	Name string `json:"name"`
+	// ...
+	store.ObjectMeta // metadata: created_at, updated_at
 }
 
 store.PutObject(s, key, &group) // stamps group in place, then PutJSON
 ```
 
-Both fields are server-owned, RFC 3339, UTC, and appear at the top level
-of the object's JSON (`"created_at"`, `"updated_at"`) in etcd and in every
-API response:
+`PutObject` takes a `store.Object`, whose `Stamps()` are the timestamps in
+its metadata. Both fields are server-owned, RFC 3339, UTC, and appear in
+the object's `metadata` in etcd and in every API response:
+
+```json
+{"name": "acme", "active": true,
+ "metadata": {"created_at": "2026-11-30T10:00:00Z", "updated_at": "2026-11-30T10:00:00Z"}}
+```
 
 - `updated_at` is set to now on **every** write — a create, an API
   update, or an internal one (`ActivateNamespace`,
@@ -198,7 +211,7 @@ API response:
 - `created_at` is carried over from the record already stored at the
   key, so a `PUT` body that omits it (or sends anything else) can never
   change it. It is set to now when there is no record yet, or when the
-  stored one predates timestamps.
+  stored one has none.
 
 The read of the existing record and the write are not one transaction:
 two concurrent creates of the same key each stamp their own

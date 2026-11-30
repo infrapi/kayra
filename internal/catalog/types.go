@@ -131,9 +131,9 @@ type ApiRegistration struct {
 	// no token.
 	Identity *ApiIdentity `json:"identity,omitempty" yaml:"identity,omitempty"`
 
-	// Timestamps (created_at/updated_at) are server-owned — set by
-	// store.PutObject on every write, never read from a request.
-	store.Timestamps `yaml:",inline"`
+	// ObjectMeta is its metadata, created_at/updated_at: server-owned,
+	// set by store.PutObject on every write, never read from a request.
+	store.ObjectMeta `yaml:",inline"`
 }
 
 // ApiIdentity is how an API's app proves it is the API, one of three ways:
@@ -212,9 +212,9 @@ type Subscription struct {
 	// Reconciler runs.
 	CurrentSyncID string `json:"current_sync_id" yaml:"current_sync_id"`
 
-	// Timestamps (created_at/updated_at) are server-owned — set by
-	// store.PutObject on every write, never read from a request.
-	store.Timestamps `yaml:",inline"`
+	// ObjectMeta is its metadata, created_at/updated_at: server-owned,
+	// set by store.PutObject on every write, never read from a request.
+	store.ObjectMeta `yaml:",inline"`
 }
 
 const (
@@ -247,9 +247,9 @@ type Namespace struct {
 	Name   string `json:"name"`
 	Active bool   `json:"active"`
 
-	// Timestamps (created_at/updated_at) are server-owned — set by
-	// store.PutObject on every write, never read from a request.
-	store.Timestamps
+	// ObjectMeta is its metadata, created_at/updated_at: server-owned,
+	// set by store.PutObject on every write, never read from a request.
+	store.ObjectMeta
 }
 
 // Allows refuses a namespace reg's AllowedNamespaces leaves out.

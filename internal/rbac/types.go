@@ -10,12 +10,34 @@ import (
 )
 
 // Metadata is the region/platform/namespace scoping carried by every
-// group, role and role binding.
+// group, role, role binding and service account, and its timestamps:
+// server-owned, set by store.PutObject on every write, never read from
+// a request.
 type Metadata struct {
 	Namespace string `json:"namespace" yaml:"namespace"`
 	Region    string `json:"region" yaml:"region"`
 	Platform  string `json:"platform" yaml:"platform"`
+
+	store.Timestamps `yaml:",inline"`
 }
+
+// SameScope tells m and o of the same namespace, region and platform,
+// whenever either was written.
+func (m Metadata) SameScope(o Metadata) bool {
+	return m.Namespace == o.Namespace && m.Region == o.Region && m.Platform == o.Platform
+}
+
+// Stamps are g's timestamps, for store.PutObject.
+func (g *Group) Stamps() *store.Timestamps { return &g.Metadata.Timestamps }
+
+// Stamps are sa's timestamps, for store.PutObject.
+func (sa *ServiceAccount) Stamps() *store.Timestamps { return &sa.Metadata.Timestamps }
+
+// Stamps are r's timestamps, for store.PutObject.
+func (r *Role) Stamps() *store.Timestamps { return &r.Metadata.Timestamps }
+
+// Stamps are rb's timestamps, for store.PutObject.
+func (rb *RoleBinding) Stamps() *store.Timestamps { return &rb.Metadata.Timestamps }
 
 // Group is a named set of external groups and/or directly named users:
 // authorization checks a caller's own resolved groups and user id
@@ -57,10 +79,6 @@ type Group struct {
 	// Exact names, no wildcard. In a namespace group, its rights there;
 	// in a cluster group, the cluster RBAC's.
 	APIs []string `json:"apis,omitempty" yaml:"apis,omitempty"`
-
-	// Timestamps (created_at/updated_at) are server-owned — set by
-	// store.PutObject on every write, never read from a request.
-	store.Timestamps `yaml:",inline"`
 }
 
 // ServiceAccount is a namespace's machine identity:
@@ -82,10 +100,6 @@ type ServiceAccount struct {
 	// FederatedCredentials trust a platform's identity tokens as it, a CI
 	// job's say: client_credentials with that token as the assertion.
 	FederatedCredentials []identity.FederatedCredential `json:"federated_credentials,omitempty" yaml:"federated_credentials,omitempty"`
-
-	// Timestamps (created_at/updated_at) are server-owned — set by
-	// store.PutObject on every write, never read from a request.
-	store.Timestamps `yaml:",inline"`
 }
 
 // Rule is one RBAC rule: which apis, resources and verbs it grants.
@@ -108,10 +122,6 @@ type Role struct {
 	Description string   `json:"description" yaml:"description"`
 	Metadata    Metadata `json:"metadata" yaml:"metadata"`
 	Rules       []Rule   `json:"rules" yaml:"rules"`
-
-	// Timestamps (created_at/updated_at) are server-owned — set by
-	// store.PutObject on every write, never read from a request.
-	store.Timestamps `yaml:",inline"`
 }
 
 // RoleBinding grants a Role to a set of Groups, at the same
@@ -122,8 +132,4 @@ type RoleBinding struct {
 	Metadata    Metadata `json:"metadata" yaml:"metadata"`
 	Role        string   `json:"role" yaml:"role"`
 	Groups      []string `json:"groups" yaml:"groups"`
-
-	// Timestamps (created_at/updated_at) are server-owned — set by
-	// store.PutObject on every write, never read from a request.
-	store.Timestamps `yaml:",inline"`
 }
