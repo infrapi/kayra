@@ -56,7 +56,7 @@ Kayra decides who may call an API, not what the API's backend does. A
 VM of `acme-prod` and a VM of `globex-prod` may run on the same hypervisor,
 in the same cloud account, unless the API separates them:
 
-- **Credentials per namespace:** [tofu-api](https://infrapi.github.io/tofu-api/)
+- **Credentials per namespace:** [Mergen](https://infrapi.github.io/mergen/)
   runs a provider per namespace with that namespace's credentials from
   Vault: a tenant reaches only what its own account allows.
 - **Provisioning on subscription:** when a namespace subscribes, the
