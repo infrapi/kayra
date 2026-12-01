@@ -43,30 +43,31 @@ func TestMain(m *testing.M) {
 func TestDeriveResources(t *testing.T) {
 	routes := []Route{
 		// OpenAPI-style params, as an app's spec has them.
-		{"GET", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards"},
-		{"POST", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards"},
-		{"GET", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}"},
-		{"DELETE", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}"},
-		{"PATCH", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/refresh"},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards"},
+		{Method: "POST", Path: "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards", ClusterGrant: true},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}"},
+		{Method: "DELETE", Path: "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}"},
+		{Method: "PATCH", Path: "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/refresh"},
 		// a collection under an item: listed, as infrapi/kut asks
-		{"GET", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/panels"},
-		{"GET", "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/panels/{panel}"},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/panels"},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v1/namespaces/{namespace}/dashboards/{name}/panels/{panel}"},
 		// gin-style params, as Kayra's own route table has them.
-		{"GET", "/apis/telemetry.infrapi.io/v1/datasources"},
-		{"PUT", "/apis/telemetry.infrapi.io/v1/datasources/:name"},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v1/datasources"},
+		// a cluster-scoped resource is granted by the cluster anyway
+		{Method: "PUT", Path: "/apis/telemetry.infrapi.io/v1/datasources/:name", ClusterGrant: true},
 		// "namespaces" itself is a cluster-scoped resource.
-		{"GET", "/apis/telemetry.infrapi.io/v1/namespaces/:namespace"},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v1/namespaces/:namespace"},
 		// The app's own operational endpoints, under its root: ignored.
-		{"GET", "/apis/telemetry.infrapi.io/v1/-/healthz"},
-		{"GET", "/apis/telemetry.infrapi.io/v1/-/openapi/telemetry/v1.yaml"},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v1/-/healthz"},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v1/-/openapi/telemetry/v1.yaml"},
 		// Not this api's, or not this version's: ignored.
-		{"GET", "/apis/other.infrapi.io/v1/things"},
-		{"GET", "/apis/telemetry.infrapi.io/v2/widgets"},
-		{"GET", "/-/healthz"},
+		{Method: "GET", Path: "/apis/other.infrapi.io/v1/things"},
+		{Method: "GET", Path: "/apis/telemetry.infrapi.io/v2/widgets"},
+		{Method: "GET", Path: "/-/healthz"},
 	}
 	got := DeriveResources("telemetry.infrapi.io", "v1", routes)
 	want := []ApiResource{
-		{Name: "dashboards", Namespaced: true, Verbs: []string{"create", "delete", "get", "list"}},
+		{Name: "dashboards", Namespaced: true, Verbs: []string{"create", "delete", "get", "list"}, ClusterGrant: []string{"create"}},
 		{Name: "dashboards/panels", Namespaced: true, Verbs: []string{"get", "list"}},
 		{Name: "dashboards/refresh", Namespaced: true, Verbs: []string{"patch"}},
 		{Name: "datasources", Namespaced: false, Verbs: []string{"list", "update"}},
@@ -105,11 +106,22 @@ func TestFetchSpec(t *testing.T) {
 		t.Fatalf("stored spec should be the compacted document, got %s", spec.Spec)
 	}
 
+	body.Store([]byte(`{"openapi": "3.1.0", "paths": {"/apis/compute.infrapi.io/v2beta1/namespaces/{namespace}/subnets": {"get": {}, "post": {"x-infrapi-rbac": {"grant": "cluster"}}}}}`))
+	spec, err = FetchSpec(ctx, srv.Client(), srv.URL+"/", "compute.infrapi.io", "v2beta1")
+	if err != nil {
+		t.Fatalf("FetchSpec: %v", err)
+	}
+	if want := []string{"create"}; len(spec.Resources) != 1 || !reflect.DeepEqual(spec.Resources[0].ClusterGrant, want) {
+		t.Fatalf("x-infrapi-rbac grant cluster: resources = %+v, want cluster_grant %v", spec.Resources, want)
+	}
+
 	for desc, tc := range map[string]struct {
 		status  int32
 		body    string
 		gateway string
 	}{
+		"unknown grant":         {200, `{"openapi":"3.1.0","paths":{"/apis/compute.infrapi.io/v2beta1/namespaces/{namespace}/subnets":{"post":{"x-infrapi-rbac":{"grant":"provider"}}}}}`, ""},
+		"unknown rbac field":    {200, `{"openapi":"3.1.0","paths":{"/apis/compute.infrapi.io/v2beta1/namespaces/{namespace}/subnets":{"post":{"x-infrapi-rbac":{"reserved":true}}}}}`, ""},
 		"no gateway configured": {200, `{}`, "-"},
 		"non-200":               {503, `{}`, ""},
 		"not JSON":              {200, `<html>`, ""},

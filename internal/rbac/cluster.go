@@ -19,6 +19,53 @@ import (
 // cluster groups to cluster roles, and by the built-in sysadmin binding
 // (SetSysadmin). A global binding grants nothing in a namespace, and no
 // namespace object ever grants anything cluster-scoped.
+//
+// A cluster binding whose metadata.namespace is a namespace grants its
+// cluster role's rules in that namespace, as a Kubernetes RoleBinding to
+// a ClusterRole does; one whose metadata.namespace is AllNamespaces, in
+// every namespace. Its role and groups share that metadata.namespace
+// (validateClusterRoleBinding). A namespace's own admins can't write
+// them: what an api reserves to a cluster rolebinding (x-infrapi-rbac
+// grant: cluster) is granted this way only.
+
+// AllNamespaces is the metadata.namespace of a cluster object that
+// applies in every namespace.
+const AllNamespaces = "*"
+
+// scopedTo tells a cluster binding of metadata.namespace bindingNS one
+// that applies in namespace: scoped to it, or to every namespace.
+func scopedTo(bindingNS, namespace string) bool {
+	return namespace != "" && (bindingNS == namespace || bindingNS == AllNamespaces)
+}
+
+// ScopedClusterRules are the rules the caller holds in namespace through
+// the cluster: the cluster roles of the cluster bindings scoped to it, or
+// to every namespace, that bind a cluster group of the caller's.
+func (r *Repository) ScopedClusterRules(userID string, callerGroups []string, namespace string) ([]Rule, error) {
+	clusterGroups, err := r.clusterGroupsMatching(userID, callerGroups)
+	if err != nil || len(clusterGroups) == 0 {
+		return nil, err
+	}
+	bindings, err := r.ListClusterRoleBindings()
+	if err != nil {
+		return nil, err
+	}
+	var rules []Rule
+	for _, rb := range bindings {
+		if !scopedTo(rb.Metadata.Namespace, namespace) || !groupsIntersect(rb.Groups, clusterGroups) {
+			continue
+		}
+		role, err := r.GetClusterRole(rb.Role)
+		if err == store.ErrNotFound {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		rules = append(rules, role.Rules...)
+	}
+	return rules, nil
+}
 
 // all is the built-in sysadmin binding's one rule.
 var all = Rule{Apis: []string{"*"}, Resources: []string{"*"}, Verbs: []string{"*"}}
@@ -131,30 +178,13 @@ func Uncovered(have, want []Rule) string {
 }
 
 // NamespaceRules are the rules a caller holds in namespace: those of the
-// cluster bindings scoped to it, and of its own rolebindings binding a
-// group of the namespace the caller is a member of.
+// cluster bindings scoped to it or to every namespace
+// (ScopedClusterRules), and of its own rolebindings binding a group of
+// the namespace the caller is a member of.
 func (r *Repository) NamespaceRules(userID string, callerGroups []string, namespace string) ([]Rule, error) {
-	var rules []Rule
-	clusterGroups, err := r.clusterGroupsMatching(userID, callerGroups)
+	rules, err := r.ScopedClusterRules(userID, callerGroups, namespace)
 	if err != nil {
 		return nil, err
-	}
-	bindings, err := r.ListClusterRoleBindings()
-	if err != nil {
-		return nil, err
-	}
-	for _, rb := range bindings {
-		if rb.Metadata.Namespace != namespace || !groupsIntersect(rb.Groups, clusterGroups) {
-			continue
-		}
-		role, err := r.GetClusterRole(rb.Role)
-		if err == store.ErrNotFound {
-			continue
-		}
-		if err != nil {
-			return nil, err
-		}
-		rules = append(rules, role.Rules...)
 	}
 	member, err := r.namespaceGroupsMatching(namespace, userID, callerGroups)
 	if err != nil {

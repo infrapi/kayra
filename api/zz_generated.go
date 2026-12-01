@@ -292,7 +292,7 @@ type EventPatch struct {
 
 // Metadata: Where an RBAC object applies, and when Kayra wrote it.
 type Metadata struct {
-	// Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise.
+	// Its namespace. A namespace object's is the path's when empty. A cluster object is global when empty, scoped to the namespace otherwise, or to every namespace when "*".
 	Namespace string `json:"namespace,omitzero"`
 	// Its region.
 	Region string `json:"region,omitzero"`

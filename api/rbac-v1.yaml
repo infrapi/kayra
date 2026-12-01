@@ -743,7 +743,7 @@ components:
           description: >-
             Its namespace. A namespace object's is the path's when empty. A
             cluster object is global when empty, scoped to the namespace
-            otherwise.
+            otherwise, or to every namespace when "*".
         region: {type: string, description: Its region.}
         platform: {type: string, description: Its platform.}
         created_at: {type: string, format: date-time, readOnly: true, description: When it was created., x-infrapi-terraform: {stable: true}}

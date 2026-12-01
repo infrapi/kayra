@@ -34,6 +34,19 @@ func Allows(rules []Rule, api, resource, verb string) bool {
 	return false
 }
 
+// AllowsNamed is Allows for a verb only a cluster rolebinding grants
+// (x-infrapi-rbac grant: cluster): a rule grants it only when it names
+// api and resource exactly; its verbs may be "*". A role of "*" on
+// every api, or every resource of api, never grants it.
+func AllowsNamed(rules []Rule, api, resource, verb string) bool {
+	for _, r := range rules {
+		if slices.Contains(r.Apis, api) && slices.Contains(r.Resources, resource) && MatchesAny(r.Verbs, verb) {
+			return true
+		}
+	}
+	return false
+}
+
 // AuthorizationAPI is the fixed Rule.Apis value Kayra's own RBAC
 // management resources are checked against — named by its API group's
 // own URN exactly like any other app's (e.g. "compute.infrapi.io"):
@@ -63,7 +76,8 @@ func SetAPIDomain(domain string) {
 // stored cluster RBAC: either one of callerGroups must be listed in a
 // cluster Group's own Groups, or userID must be listed in its Users
 // (either list alone is enough), and that Group must be bound by a
-// cluster RoleBinding scoped to namespace, to a cluster Role whose
+// cluster RoleBinding scoped to namespace (or to every namespace,
+// AllNamespaces), to a cluster Role whose
 // rules grant api + verb on resource — api is always AuthorizationAPI
 // for this package's own routes (AuthorizeNamespaceRBAC), but is a parameter
 // here rather than hardcoded so this stays the one generic check both
@@ -108,7 +122,7 @@ func (r *Repository) CanManageNamespaceRBAC(userID string, callerGroups []string
 
 	var scopedToNamespace, scopedAndMatchedGroup bool
 	for _, rb := range bindings {
-		if rb.Metadata.Namespace != namespace {
+		if !scopedTo(rb.Metadata.Namespace, namespace) {
 			continue
 		}
 		scopedToNamespace = true
@@ -133,7 +147,7 @@ func (r *Repository) CanManageNamespaceRBAC(userID string, callerGroups []string
 
 	switch {
 	case !scopedToNamespace:
-		return false, "no cluster rolebinding is scoped to this namespace", nil
+		return false, "no cluster rolebinding is scoped to this namespace, or to every namespace", nil
 	case !scopedAndMatchedGroup:
 		return false, "a cluster rolebinding exists for this namespace, but none of its groups match your groups", nil
 	default:
@@ -184,7 +198,17 @@ func (r *Repository) clusterGroupsMatching(userID string, callerGroups []string)
 // create to grant everyone else actual access to that namespace's APIs.
 //
 // reason explains a false result; it is empty when allowed is true.
+//
+// A cluster binding scoped to namespace, or to every namespace, grants
+// its cluster role's rules there too (ScopedClusterRules), member or not.
 func (r *Repository) Authorize(userID string, callerGroups []string, namespace, api, resource, verb string) (allowed bool, reason string, err error) {
+	cluster, err := r.ScopedClusterRules(userID, callerGroups, namespace)
+	if err != nil {
+		return false, "", err
+	}
+	if Allows(cluster, api, resource, verb) {
+		return true, "", nil
+	}
 	memberGroups, reason, err := r.NamespaceMembership(namespace, userID, callerGroups)
 	if err != nil || reason != "" {
 		return false, reason, err

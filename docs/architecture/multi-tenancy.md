@@ -40,7 +40,7 @@ guide, whose model Kayra follows.
 |---|---|
 | [Namespaces](namespaces.md) | Every API's resources are addressed in a namespace, `/apis/<group>/v1/namespaces/<ns>/...`, and decided by that namespace's RBAC. No API has cluster-scoped resources of its own. |
 | [Namespace RBAC](auth/rbac-and-auth.md#the-rbac-model) | A namespace's groups, roles and bindings grant its members access, and nobody else's. A user not in any of its groups is refused, without learning what it is subscribed to. |
-| [Cluster RBAC](auth/rbac-and-auth.md#who-can-manage-a-namespaces-rbac-objects) | A cluster group and binding scoped to a namespace make its admins, and only them, able to manage its RBAC. Global cluster roles belong to the platform's admins. |
+| [Cluster RBAC](auth/rbac-and-auth.md#who-can-manage-a-namespaces-rbac-objects) | A cluster group and binding scoped to a namespace make its admins, and only them, able to manage its RBAC. Global cluster roles belong to the platform's admins. A cluster binding scoped to a namespace, or to every one, also grants what an API [reserves to the platform](auth/rbac-and-auth.md#rights-only-a-cluster-binding-grants). |
 | [Subscriptions](subscriptions.md) | A namespace uses an API only once subscribed. A registration's `allowed_namespaces` restricts who may subscribe. |
 | [Service accounts](auth/service-accounts.md) | A namespace's machine identities act in that namespace only, never in another, even with a binding. |
 | [API identity](auth/api-identity.md) | An API acts in a namespace with that namespace's grant, and [reports events](events.md) only in the namespaces subscribed to it. |
@@ -208,7 +208,98 @@ From then on, acme's admins subscribe their namespaces to the APIs and
 grant their own people, in their namespaces only (see
 [Subscriptions](subscriptions.md) and [RBAC & auth](auth/rbac-and-auth.md)).
 
-### 3. Restrict an API to some tenants
+### 3. Reserve a resource to the API's providers
+
+Some of an API's objects are the platform's to create, in the tenants'
+namespaces: `compute`'s subnets, say, made by its providers, listed and
+used by the tenants. The API reserves the verb in its contract
+(`x-infrapi-rbac: {grant: cluster}`, see [Rights only a cluster binding
+grants](auth/rbac-and-auth.md#rights-only-a-cluster-binding-grants)):
+
+```yaml
+/apis/compute.infrapi.io/v1/namespaces/{namespace}/subnets:
+  post:
+    operationId: createSubnet
+    x-infrapi-rbac: {grant: cluster}
+```
+
+Then a cluster group of the providers, a cluster role naming the API and
+the resource (a `"*"` there would not grant the reserved verb), and a
+binding, scoped to every namespace (`"*"`): the providers create subnets in each
+namespace subscribed to `compute`. Scope them to `acme-prod` instead for
+that namespace alone:
+
+**infrapi-cli**
+
+```bash
+M='"metadata": {"namespace": "*", "region": "eu-west-1", "platform": "sandbox"}'
+infrapi-cli create clustergroups -d "{\"name\": \"compute-providers\", $M, \"groups\": [\"sandbox-compute-providers\"]}"
+infrapi-cli create clusterroles -d "{\"name\": \"subnet-provider\", $M, \"rules\": [
+  {\"apis\": [\"compute.infrapi.io\"], \"resources\": [\"subnets\"], \"verbs\": [\"*\"]}]}"
+infrapi-cli create clusterrolebindings -d "{\"name\": \"compute-providers\", $M, \"role\": \"subnet-provider\", \"groups\": [\"compute-providers\"]}"
+```
+
+**curl**
+
+```bash
+A=https://kayra.example.com/apis/authorization.infrapi.io/v1
+H=(-H "Authorization: Bearer $TOKEN" -H "Content-Type: application/json")
+M='"metadata": {"namespace": "*", "region": "eu-west-1", "platform": "sandbox"}'
+curl -s -X POST $A/clustergroups "${H[@]}" -d "{\"name\": \"compute-providers\", $M, \"groups\": [\"sandbox-compute-providers\"]}"
+curl -s -X POST $A/clusterroles "${H[@]}" -d "{\"name\": \"subnet-provider\", $M, \"rules\": [
+  {\"apis\": [\"compute.infrapi.io\"], \"resources\": [\"subnets\"], \"verbs\": [\"*\"]}]}"
+curl -s -X POST $A/clusterrolebindings "${H[@]}" -d "{\"name\": \"compute-providers\", $M, \"role\": \"subnet-provider\", \"groups\": [\"compute-providers\"]}"
+```
+
+**OpenTofu/Terraform**
+
+```hcl
+resource "kayra_cluster_group" "compute_providers" {
+  name = "compute-providers"
+  metadata = {
+    namespace = "*"
+    region    = "eu-west-1"
+    platform  = "sandbox"
+  }
+  groups = ["sandbox-compute-providers"]
+}
+
+resource "kayra_cluster_role" "subnet_provider" {
+  name = "subnet-provider"
+  metadata = {
+    namespace = "*"
+    region    = "eu-west-1"
+    platform  = "sandbox"
+  }
+  rules = [
+    {
+      apis      = ["compute.infrapi.io"]
+      resources = ["subnets"]
+      verbs     = ["*"]
+    },
+  ]
+}
+
+resource "kayra_cluster_role_binding" "compute_providers" {
+  name = "compute-providers"
+  metadata = {
+    namespace = "*"
+    region    = "eu-west-1"
+    platform  = "sandbox"
+  }
+  role   = kayra_cluster_role.subnet_provider.name
+  groups = [kayra_cluster_group.compute_providers.name]
+}
+```
+
+acme's admins, `*` in their namespaces' own roles, still list and read
+the subnets, but creating one is refused them (`/check`: `api
+"compute.infrapi.io" grants "create" on "subnets" by a cluster rolebinding
+only`), and so is a namespace role naming it (400). These cluster objects
+are out of their reach: they can't give themselves the providers' right,
+nor take it away.
+
+### 4. Restrict an API to some tenants
 
 An API only some tenants may use lists their namespaces in its
 registration's `allowed_namespaces` (see

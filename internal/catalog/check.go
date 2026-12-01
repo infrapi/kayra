@@ -174,6 +174,19 @@ func (r *Repository) CheckApiClusterResource(api, resource, verb, deploymentPlat
 	return nil
 }
 
+// ClusterGrant tells verb on namespaced resource of api one only a
+// cluster rolebinding grants: its operation's x-infrapi-rbac grant is
+// cluster (ApiResource.ClusterGrant). An api, resource or spec it can't
+// read is not: CheckApiResource answers those first.
+func (r *Repository) ClusterGrant(api, resource, verb, deploymentPlatform, deploymentRegion string) bool {
+	spec, err := r.GetApiSpec(deploymentPlatform, deploymentRegion, api)
+	if err != nil {
+		return false
+	}
+	res, found := findResource(spec.Resources, resource, true)
+	return found && containsString(res.ClusterGrant, verb)
+}
+
 func findResource(resources []ApiResource, name string, namespaced bool) (ApiResource, bool) {
 	for _, r := range resources {
 		if r.Name == name && r.Namespaced == namespaced {
@@ -204,7 +217,9 @@ func closeResource(resources []ApiResource, name string) string {
 // namespaced resource (or "*"), and every verb must be supported by at
 // least one of the rule's resources (or be "*"). A registered api with
 // no spec yet (never synced) can't be checked, so its resources and
-// verbs are accepted as-is.
+// verbs are accepted as-is. A rule may not name a verb of a resource
+// only a cluster rolebinding grants (ApiResource.ClusterGrant): a "*"
+// covers it, and grants it no more.
 func (r *Repository) ValidateRoleRules(rules []rbac.Rule, deploymentPlatform, deploymentRegion string) *kuterrors.Error {
 	return r.validateRules(rules, true, deploymentPlatform, deploymentRegion)
 }
@@ -265,6 +280,12 @@ func (r *Repository) validateRules(rules []rbac.Rule, namespaced bool, deploymen
 				}
 				for _, v := range res.Verbs {
 					verbs[v] = true
+				}
+				for _, v := range rule.Verbs {
+					if namespaced && containsString(res.ClusterGrant, v) {
+						return kuterrors.New(http.StatusBadRequest, origin, "rules[%d]: %q on resource %q of api %q is granted by a cluster rolebinding only (its x-infrapi-rbac grant is cluster), never by a namespace role", i, v, name, api).
+							WithSolution("bind a cluster role with a cluster rolebinding scoped to the namespace, or to every namespace (\"*\")")
+					}
 				}
 			}
 			for _, v := range rule.Verbs {

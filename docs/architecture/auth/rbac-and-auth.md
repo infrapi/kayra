@@ -24,8 +24,8 @@ may do is then decided by one of three rules, by where the resource lives:
 | Resource | Decided by | Routes |
 |---|---|---|
 | **cluster-scoped**: Kayra's namespaces, apiregistrations, cluster RBAC objects, and any app's `/apis/<api>/<version>/<resource>` | the **cluster RBAC**: the built-in sysadmin binding, then the global cluster role bindings ([`Repository.AuthorizeCluster`](../../packages/rbac.md#authorizecluster)) | `/apis/system.infrapi.io/v1/namespaces`, `/apis/catalog.infrapi.io/v1/apiregistrations`, `/apis/authorization.infrapi.io/v1/cluster*`; an app's, through `/check` |
-| **managing a namespace**: its groups, roles, rolebindings, subscriptions | the cluster role bindings **scoped to that namespace** ([`CanManageNamespaceRBAC`](../../packages/rbac.md#canmanagenamespacerbac)) | `/apis/authorization.infrapi.io/v1/namespaces/:namespace/*`, `/apis/catalog.infrapi.io/v1/namespaces/:namespace/subscriptions` |
-| **an app's resources in a namespace** | the namespace's own groups, roles and rolebindings ([`Authorize`](../../packages/rbac.md#authorize)) | an app's `/apis/<api>/<version>/namespaces/:namespace/*`, through `/check` |
+| **managing a namespace**: its groups, roles, rolebindings, subscriptions | the cluster role bindings **scoped to that namespace**, or to every namespace ([`CanManageNamespaceRBAC`](../../packages/rbac.md#canmanagenamespacerbac)) | `/apis/authorization.infrapi.io/v1/namespaces/:namespace/*`, `/apis/catalog.infrapi.io/v1/namespaces/:namespace/subscriptions` |
+| **an app's resources in a namespace** | the cluster role bindings scoped to that namespace, or to every namespace, then the namespace's own groups, roles and rolebindings ([`Authorize`](../../packages/rbac.md#authorize)); what the app [reserves to the cluster](#rights-only-a-cluster-binding-grants), the cluster bindings only | an app's `/apis/<api>/<version>/namespaces/:namespace/*`, through `/check` |
 
 `POST /apis/authorization.infrapi.io/v1/check` answers for all three, so
 `infrapi-cli auth can-i` tells the truth about Kayra's own routes too.
@@ -147,7 +147,11 @@ user, within their scope.
 
 A cluster object is **global** when its `metadata.namespace` is `""`:
 it grants cluster-scoped resources only. Otherwise it is **scoped to that
-namespace**, and grants managing it (below).
+namespace**, or to **every namespace** when it is `"*"`: it grants
+managing it (below), and its role's rules on the apps there, as a
+Kubernetes `RoleBinding` to a `ClusterRole` does. A namespace's admins
+never write cluster objects: what a cluster binding grants in their
+namespace, they can neither take away nor give themselves.
 
 ## Who can manage a namespace's RBAC objects
 
@@ -194,6 +198,47 @@ resolved the caller, their resolved groups/id are checked against it
 regardless. `users` sidesteps group
 membership altogether, for access that doesn't warrant (or can't wait
 for) a directory group of its own.
+
+## Rights only a cluster binding grants
+
+An API may reserve a verb of a namespaced resource to the platform: its
+operation in the contract says `x-infrapi-rbac: {grant: cluster}`.
+`compute`'s subnets are created by its providers, never by a namespace's
+admins, who still list and read them:
+
+```yaml
+/apis/compute.infrapi.io/v1/namespaces/{namespace}/subnets:
+  post:
+    operationId: createSubnet
+    x-infrapi-rbac: {grant: cluster}
+```
+
+The reconciler reads it with the API's spec: `GET /apis` lists it as the
+resource's `cluster_grant` (`"cluster_grant": ["create"]`). From then on:
+
+- **`/check` grants it through a cluster binding only,** scoped to the
+  namespace or to every namespace (`"*"`), whose rule names the API and
+  the resource: `apis: ["compute.infrapi.io"]`, `resources: ["subnets"]`,
+  its verbs `"*"` or `create`. A namespace role never does, nor a `"*"`
+  on the APIs or the resources, in a cluster role too: a namespace's
+  admin holding every right in it is answered `api "compute.infrapi.io"
+  grants "create" on "subnets" by a cluster rolebinding only`.
+- **A namespace role may not name it:** `rules[0]: "create" on resource
+  "subnets" of api "compute.infrapi.io" is granted by a cluster
+  rolebinding only` (400). A `"*"` covers it, and grants it no more.
+
+`grant: namespace` is the default, and needs no writing: a namespace role
+grants the operation, as any other. A cluster-scoped resource is granted
+by the cluster anyway. See [Multi-tenancy](../multi-tenancy.md#3-reserve-a-resource-to-the-apis-providers)
+for the providers' cluster binding.
+
+> [!NOTE]
+> A namespace's admins get a cluster role on `authorization.infrapi.io`
+> and `catalog.infrapi.io`, as
+> [Multi-tenancy](../multi-tenancy.md#2-make-its-admins-the-admins-of-each)
+> does; their rights on the apps come from their own namespace roles.
+> Even a cluster role of `"*"` bound to them grants every right but the
+> reserved ones.
 
 ## Cluster-scoped resources and delegation
 

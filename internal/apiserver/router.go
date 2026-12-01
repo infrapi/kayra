@@ -331,6 +331,9 @@ func Build(appCfg *kutconfig.AppConfig, cfg *gconfig.Config, opts ...Option) (*g
 				}
 				return catalogRepo.CheckApiClusterResource(api, resource, verb, appCfg.AppPlatform, appCfg.AppRegion)
 			},
+			ClusterGrant: func(api, resource, verb string) bool {
+				return api != events.API && catalogRepo.ClusterGrant(api, resource, verb, appCfg.AppPlatform, appCfg.AppRegion)
+			},
 			Builtin: func(api string) bool {
 				return api == catalog.SystemAPI || api == catalog.CatalogAPI || api == rbac.AuthorizationAPI
 			},

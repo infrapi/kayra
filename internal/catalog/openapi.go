@@ -61,13 +61,31 @@ type ApiResource struct {
 	Name       string   `json:"name"`
 	Namespaced bool     `json:"namespaced"`
 	Verbs      []string `json:"verbs"`
+	// ClusterGrant are the verbs of a namespaced resource only a cluster
+	// rolebinding grants, scoped to the namespace or to every namespace:
+	// its operations' x-infrapi-rbac grant is cluster. A namespace role
+	// never grants them.
+	ClusterGrant []string `json:"cluster_grant,omitempty"`
 }
 
+// RBACExtension is the operation extension that tells who may grant it:
+// x-infrapi-rbac: {grant: cluster}, a cluster rolebinding only, or
+// {grant: namespace}, the default, a namespace role too.
+const RBACExtension = "x-infrapi-rbac"
+
+// The values of RBACExtension's grant.
+const (
+	GrantNamespace = "namespace"
+	GrantCluster   = "cluster"
+)
+
 // Route is one method+path an api serves. Path parameters may be in
-// OpenAPI form ({name}) or gin form (:name, *name).
+// OpenAPI form ({name}) or gin form (:name, *name). ClusterGrant is its
+// operation's x-infrapi-rbac grant: cluster.
 type Route struct {
-	Method string
-	Path   string
+	Method       string
+	Path         string
+	ClusterGrant bool
 }
 
 // DeriveResources turns api's routes into resources, following the
@@ -79,7 +97,9 @@ type Route struct {
 // POST "create", PUT "update", PATCH "patch", DELETE "delete". Routes
 // outside /apis/<api>/<version>/ are ignored, and so are the app's own
 // operational endpoints under /apis/<api>/<version>/-/: health,
-// metrics, docs are not resources.
+// metrics, docs are not resources. A namespaced route's ClusterGrant
+// puts its verb in the resource's ClusterGrant; a cluster-scoped
+// resource is granted by the cluster anyway.
 func DeriveResources(api, version string, routes []Route) []ApiResource {
 	prefix := "/apis/" + api + "/" + version + "/"
 	type key struct {
@@ -87,6 +107,7 @@ func DeriveResources(api, version string, routes []Route) []ApiResource {
 		namespaced bool
 	}
 	verbs := map[key]map[string]bool{}
+	clusterGrant := map[key]map[string]bool{}
 
 	for _, rt := range routes {
 		if !strings.HasPrefix(rt.Path, prefix) {
@@ -117,17 +138,19 @@ func DeriveResources(api, version string, routes []Route) []ApiResource {
 		if verbs[k] == nil {
 			verbs[k] = map[string]bool{}
 		}
-		verbs[k][verbFor(rt.Method, hasParam)] = true
+		verb := verbFor(rt.Method, hasParam)
+		verbs[k][verb] = true
+		if rt.ClusterGrant && namespaced {
+			if clusterGrant[k] == nil {
+				clusterGrant[k] = map[string]bool{}
+			}
+			clusterGrant[k][verb] = true
+		}
 	}
 
 	out := make([]ApiResource, 0, len(verbs))
 	for k, vs := range verbs {
-		list := make([]string, 0, len(vs))
-		for v := range vs {
-			list = append(list, v)
-		}
-		sort.Strings(list)
-		out = append(out, ApiResource{Name: k.name, Namespaced: k.namespaced, Verbs: list})
+		out = append(out, ApiResource{Name: k.name, Namespaced: k.namespaced, Verbs: sortedKeys(vs), ClusterGrant: sortedKeys(clusterGrant[k])})
 	}
 	sort.Slice(out, func(i, j int) bool {
 		if out[i].Name != out[j].Name {
@@ -136,6 +159,19 @@ func DeriveResources(api, version string, routes []Route) []ApiResource {
 		return !out[i].Namespaced && out[j].Namespaced
 	})
 	return out
+}
+
+// sortedKeys are set's keys, sorted; nil for an empty set.
+func sortedKeys(set map[string]bool) []string {
+	if len(set) == 0 {
+		return nil
+	}
+	list := make([]string, 0, len(set))
+	for v := range set {
+		list = append(list, v)
+	}
+	sort.Strings(list)
+	return list
 }
 
 func isPathParam(seg string) bool {
@@ -270,14 +306,47 @@ func specRoutes(doc []byte) ([]Route, error) {
 	}
 	var routes []Route
 	for path, ops := range spec.Paths {
-		for method := range ops {
+		for method, op := range ops {
 			switch strings.ToUpper(method) {
 			case http.MethodGet, http.MethodPost, http.MethodPut, http.MethodPatch, http.MethodDelete:
-				routes = append(routes, Route{Method: method, Path: path})
+				clusterGrant, err := operationClusterGrant(op)
+				if err != nil {
+					return nil, fmt.Errorf("%s %s: %w", strings.ToUpper(method), path, err)
+				}
+				routes = append(routes, Route{Method: method, Path: path, ClusterGrant: clusterGrant})
 			}
 		}
 	}
 	return routes, nil
+}
+
+// operationClusterGrant reads an operation's x-infrapi-rbac: true when its
+// grant is cluster, false when it is namespace or the extension is absent,
+// an error for anything else.
+func operationClusterGrant(op json.RawMessage) (bool, error) {
+	var o map[string]json.RawMessage
+	if err := json.Unmarshal(op, &o); err != nil {
+		return false, fmt.Errorf("not an operation: %w", err)
+	}
+	raw, ok := o[RBACExtension]
+	if !ok {
+		return false, nil
+	}
+	var ext struct {
+		Grant string `json:"grant"`
+	}
+	dec := json.NewDecoder(bytes.NewReader(raw))
+	dec.DisallowUnknownFields()
+	if err := dec.Decode(&ext); err != nil {
+		return false, fmt.Errorf("%s: %w", RBACExtension, err)
+	}
+	switch ext.Grant {
+	case GrantCluster:
+		return true, nil
+	case GrantNamespace, "":
+		return false, nil
+	}
+	return false, fmt.Errorf("%s: grant %q: %q or %q", RBACExtension, ext.Grant, GrantNamespace, GrantCluster)
 }
 
 // --- storage ---

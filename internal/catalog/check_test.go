@@ -268,6 +268,7 @@ func TestValidateRoleRules(t *testing.T) {
 	if err := repo.PutApiSpec(testDeployPlatform, testDeployRegion, &ApiSpec{Api: "telemetry.infrapi.io", Resources: []ApiResource{
 		{Name: "dashboards", Namespaced: true, Verbs: []string{"get", "list"}},
 		{Name: "dashboards/refresh", Namespaced: true, Verbs: []string{"patch"}},
+		{Name: "datasources", Namespaced: true, Verbs: []string{"create", "list"}, ClusterGrant: []string{"create"}},
 	}}); err != nil {
 		t.Fatal(err)
 	}
@@ -290,6 +291,9 @@ func TestValidateRoleRules(t *testing.T) {
 		{"unknown resource", rule("telemetry.infrapi.io", []string{"dashboard"}, []string{"get"}), `did you mean "dashboards"`},
 		{"unsupported verb", rule("telemetry.infrapi.io", []string{"dashboards"}, []string{"delete"}), `supports "delete"`},
 		{"wildcard resource, unsupported verb", rule("telemetry.infrapi.io", []string{"*"}, []string{"delete"}), `supports "delete"`},
+		{"a verb of the cluster's only", rule("telemetry.infrapi.io", []string{"datasources"}, []string{"list", "create"}), "cluster rolebinding only"},
+		{"wildcard verb over a cluster's only", rule("telemetry.infrapi.io", []string{"datasources"}, []string{"*"}), ""},
+		{"another verb of the resource", rule("telemetry.infrapi.io", []string{"datasources"}, []string{"list"}), ""},
 	}
 	for _, tc := range cases {
 		err := repo.ValidateRoleRules(tc.rules, testDeployPlatform, testDeployRegion)

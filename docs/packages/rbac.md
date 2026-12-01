@@ -182,7 +182,8 @@ The spec's cluster bootstrap flow, actually enforced: either one of
 `groups` [`/oauth2/userinfo`](oidc.md) returns) must be listed in a
 cluster `Group`'s own `Groups`, or `userID` must be listed in its
 `Users`, and that `Group` must be bound by a cluster `RoleBinding`
-scoped to `namespace`, to a cluster `Role` granting `apis: [api]` for
+scoped to `namespace`, or to every namespace (`metadata.namespace: "*"`,
+`AllNamespaces`), to a cluster `Role` granting `apis: [api]` for
 `verb` on `resource`. In practice `api` is always one of the two fixed
 constants `AuthorizeNamespaceRBAC`'s callers pass: `AuthorizationAPI` for
 resource `"groups"`/`"roles"`/`"rolebindings"`, `catalog.CatalogAPI` for
@@ -222,6 +223,16 @@ top of it, without that app storing or evaluating RBAC rules itself.
 See
 [RBAC & auth](../architecture/auth/rbac-and-auth.md#authorizing-other-apps-requests).
 
+The cluster bindings scoped to `namespace`, or to every namespace, grant
+their cluster roles' rules there too, member of the namespace or not:
+`ScopedClusterRules(userID, callerGroups, namespace)`, as a Kubernetes
+`RoleBinding` to a `ClusterRole` does. In `/check`, a verb the API
+reserves to the cluster (its operation's `x-infrapi-rbac: {grant:
+cluster}`, `Prechecks.ClusterGrant`) is granted by those only, never by a
+namespace role, and only by a rule naming the API and the resource
+exactly (`AllowsNamed`: a `"*"` there never covers it): see [Rights only a cluster binding
+grants](../architecture/auth/rbac-and-auth.md#rights-only-a-cluster-binding-grants).
+
 ## AuthorizeNamespaceRBAC
 
 ```go
@@ -257,8 +268,8 @@ one never counts in a namespace.
 `Uncovered(have, want)` is the first permission `want` grants that `have`
 does not. A cluster role or binding write is checked against
 `ClusterRules`, a namespace one against `NamespaceRules` (the cluster
-bindings scoped to the namespace, and the caller's own rolebindings
-there), unless the caller holds `escalate` on the roles resource, or
+bindings scoped to the namespace or to every namespace, and the caller's
+own rolebindings there), unless the caller holds `escalate` on the roles resource, or
 `bind` on the rolebindings one.
 
 ## Personal access tokens

@@ -75,6 +75,10 @@ type Prechecks struct {
 	// their resources are its routes', not a spec's, and in a namespace
 	// they are decided as their routes are (CanManageNamespaceRBAC).
 	Builtin func(api string) bool
+	// ClusterGrant tells verb on a namespaced resource the api reserves
+	// to a cluster rolebinding (x-infrapi-rbac grant: cluster): a
+	// namespace role never grants it.
+	ClusterGrant func(api, resource, verb string) bool
 	// MembersRead tells a cluster-scoped resource whose route lets anyone
 	// read the namespaces they are in (system's namespaces, get and list):
 	// listing is allowed, filtered; getting when they are in one.
@@ -106,23 +110,29 @@ type Prechecks struct {
 // the reason a caller gets is the one that actually blocks them:
 //
 //  1. the namespace exists (prechecks.Namespace: 404),
-//  2. the caller is a member of it (NamespaceMembership: denied),
+//  2. the caller is a member of it (NamespaceMembership), or a cluster
+//     rolebinding scoped to it, or to every namespace, binds a cluster
+//     group of theirs (ScopedClusterRules): denied otherwise,
 //  3. the api is registered (prechecks.Api: 404),
 //  4. the namespace is subscribed to it (prechecks.Api: 403),
 //  5. that subscription is active (prechecks.Api: 403),
 //  6. the api serves resource, per its OpenAPI spec
 //     (prechecks.Resource: 404),
 //  7. and supports verb on it (prechecks.Resource: 405),
-//  8. a role bound to the caller's groups grants the api
+//  8. a scoped cluster rolebinding's role grants verb on resource:
+//     allowed. When the api reserves verb on resource to the cluster
+//     (prechecks.ClusterGrant), only a rule naming api and resource
+//     exactly grants it (AllowsNamed), and it is denied otherwise,
+//  9. a role bound to the caller's groups grants the api
 //     (AuthorizeMember: denied),
-//  9. that role grants verb on resource (AuthorizeMember: denied).
+//  10. that role grants verb on resource (AuthorizeMember: denied).
 //
 // Membership comes before anything about the api, so a non-member
 // learns nothing about what a namespace is subscribed to, and the spec
 // comes before roles, so a resource the app doesn't have is reported
 // as that, not as an RBAC denial. A precheck failure is an error
-// response; an RBAC denial (2, 8, 9) is a 200 with allowed:false and
-// the reason. Every outcome is audited.
+// response; an RBAC denial (2, 8, 9, 10) is a 200 with allowed:false
+// and the reason. Every outcome is audited.
 func (s *Server) Check(ctx context.Context, body api.CheckRequest) (api.CheckResponse, error) {
 	const origin = "rbac.Authorize"
 	ac, err := Caller(ctx, origin)
@@ -219,12 +229,17 @@ func (s *Server) decide(ac *middleware.AuthContext, req AuthorizeRequest, answer
 		return
 	}
 
+	cluster, err := repo.ScopedClusterRules(ac.UserID, ac.Groups, req.Namespace)
+	if err != nil {
+		fail(kuterrors.Wrap(err, http.StatusInternalServerError, origin+".ScopedClusterRules", ""))
+		return
+	}
 	memberGroups, reason, err := repo.NamespaceMembership(req.Namespace, ac.UserID, ac.Groups)
 	if err != nil {
 		fail(kuterrors.Wrap(err, http.StatusInternalServerError, origin+".NamespaceMembership", ""))
 		return
 	}
-	if reason != "" {
+	if reason != "" && len(cluster) == 0 {
 		answer(false, reason)
 		return
 	}
@@ -240,6 +255,23 @@ func (s *Server) decide(ac *middleware.AuthContext, req AuthorizeRequest, answer
 			fail(perr)
 			return
 		}
+	}
+
+	if prechecks.ClusterGrant != nil && prechecks.ClusterGrant(req.Api, req.Resource, req.Verb) {
+		if AllowsNamed(cluster, req.Api, req.Resource, req.Verb) {
+			answer(true, "")
+			return
+		}
+		answer(false, fmt.Sprintf("api %q grants %q on %q by a cluster rolebinding only (x-infrapi-rbac grant: cluster), its rule naming api %q and resource %q, not \"*\": none scoped to namespace %q, or to every namespace, grants it to you", req.Api, req.Verb, req.Resource, req.Api, req.Resource, req.Namespace))
+		return
+	}
+	if Allows(cluster, req.Api, req.Resource, req.Verb) {
+		answer(true, "")
+		return
+	}
+	if reason != "" {
+		answer(false, reason)
+		return
 	}
 
 	allowed, reason, err := repo.AuthorizeMember(req.Namespace, memberGroups, req.Api, req.Resource, req.Verb)
