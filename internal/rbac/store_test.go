@@ -20,10 +20,10 @@ func TestClusterGroupRoundTrip(t *testing.T) {
 	repo := newTestRepo(t)
 
 	g := Group{
-		Name:        "thetenant-group-sysadmin",
+		Name:        "acme-group-sysadmin",
 		Description: "default group for sysadmin",
-		Metadata:    Metadata{Namespace: "thetenant", Region: "eu-west-1", Platform: "sandbox"},
-		Groups:      []string{"sandbox-thetenant-sysadmin"},
+		Metadata:    Metadata{Namespace: "acme", Region: "eu-west-1", Platform: "sandbox"},
+		Groups:      []string{"sandbox-acme-sysadmin"},
 	}
 
 	if err := repo.PutClusterGroup(&g); err != nil {

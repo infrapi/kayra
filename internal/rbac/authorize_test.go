@@ -128,10 +128,10 @@ func TestAuthorizeRequiresMatchingGroupRoleAPIResourceAndVerb(t *testing.T) {
 
 func TestCanManageNamespaceRBACRequiresMatchingGroupRoleAndNamespace(t *testing.T) {
 	repo := newTestRepo(t)
-	callerGroups := []string{"sandbox-thetenant-sysadmin"}
+	callerGroups := []string{"sandbox-acme-sysadmin"}
 
 	// no setup at all: nobody is authorized for anything.
-	allowed, reason, err := repo.CanManageNamespaceRBAC("", callerGroups, "thetenant", AuthorizationAPI, "groups", "create")
+	allowed, reason, err := repo.CanManageNamespaceRBAC("", callerGroups, "acme", AuthorizationAPI, "groups", "create")
 	if err != nil {
 		t.Fatalf("CanManageNamespaceRBAC: %v", err)
 	}
@@ -142,9 +142,9 @@ func TestCanManageNamespaceRBACRequiresMatchingGroupRoleAndNamespace(t *testing.
 		t.Fatalf("CanManageNamespaceRBAC: denial should carry a reason")
 	}
 
-	seedClusterRBAC(t, repo, "sandbox-thetenant-sysadmin", "thetenant")
+	seedClusterRBAC(t, repo, "sandbox-acme-sysadmin", "acme")
 
-	allowed, _, err = repo.CanManageNamespaceRBAC("", callerGroups, "thetenant", AuthorizationAPI, "groups", "create")
+	allowed, _, err = repo.CanManageNamespaceRBAC("", callerGroups, "acme", AuthorizationAPI, "groups", "create")
 	if err != nil {
 		t.Fatalf("CanManageNamespaceRBAC: %v", err)
 	}
@@ -162,7 +162,7 @@ func TestCanManageNamespaceRBACRequiresMatchingGroupRoleAndNamespace(t *testing.
 	}
 
 	// different groups, same namespace: must not leak across callers.
-	allowed, _, err = repo.CanManageNamespaceRBAC("", []string{"some-other-group"}, "thetenant", AuthorizationAPI, "groups", "create")
+	allowed, _, err = repo.CanManageNamespaceRBAC("", []string{"some-other-group"}, "acme", AuthorizationAPI, "groups", "create")
 	if err != nil {
 		t.Fatalf("CanManageNamespaceRBAC: %v", err)
 	}
@@ -179,27 +179,27 @@ func TestCanManageNamespaceRBACAllowsDirectUserSource(t *testing.T) {
 	repo := newTestRepo(t)
 
 	if err := repo.PutClusterGroup(&Group{
-		Name:     "thetenant-group-oneoff",
-		Metadata: Metadata{Namespace: "thetenant"},
+		Name:     "acme-group-oneoff",
+		Metadata: Metadata{Namespace: "acme"},
 		Users:    []string{"jdoe"},
 	}); err != nil {
 		t.Fatalf("PutClusterGroup: %v", err)
 	}
 	if err := repo.PutClusterRole(&Role{
-		Name: "thetenant-role-oneoff", Metadata: Metadata{Namespace: "thetenant"},
+		Name: "acme-role-oneoff", Metadata: Metadata{Namespace: "acme"},
 		Rules: []Rule{{Apis: []string{AuthorizationAPI}, Resources: []string{"groups"}, Verbs: []string{"create"}}},
 	}); err != nil {
 		t.Fatalf("PutClusterRole: %v", err)
 	}
 	if err := repo.PutClusterRoleBinding(&RoleBinding{
-		Name: "thetenant-binding-oneoff", Metadata: Metadata{Namespace: "thetenant"},
-		Role: "thetenant-role-oneoff", Groups: []string{"thetenant-group-oneoff"},
+		Name: "acme-binding-oneoff", Metadata: Metadata{Namespace: "acme"},
+		Role: "acme-role-oneoff", Groups: []string{"acme-group-oneoff"},
 	}); err != nil {
 		t.Fatalf("PutClusterRoleBinding: %v", err)
 	}
 
 	// the exact named user, no groups at all: allowed.
-	allowed, _, err := repo.CanManageNamespaceRBAC("jdoe", nil, "thetenant", AuthorizationAPI, "groups", "create")
+	allowed, _, err := repo.CanManageNamespaceRBAC("jdoe", nil, "acme", AuthorizationAPI, "groups", "create")
 	if err != nil {
 		t.Fatalf("CanManageNamespaceRBAC: %v", err)
 	}
@@ -208,7 +208,7 @@ func TestCanManageNamespaceRBACAllowsDirectUserSource(t *testing.T) {
 	}
 
 	// a different user, even carrying unrelated groups: denied.
-	allowed, reason, err := repo.CanManageNamespaceRBAC("someone-else", []string{"unrelated-group"}, "thetenant", AuthorizationAPI, "groups", "create")
+	allowed, reason, err := repo.CanManageNamespaceRBAC("someone-else", []string{"unrelated-group"}, "acme", AuthorizationAPI, "groups", "create")
 	if err != nil {
 		t.Fatalf("CanManageNamespaceRBAC: %v", err)
 	}

@@ -108,7 +108,7 @@ func TestBuildRejectsUnknownFieldsOnWrongResourceEndpoint(t *testing.T) {
 	// Group endpoint must now be rejected outright instead of silently
 	// dropping "rules" and returning a Group with authorization: null —
 	// the bug report this guards against.
-	body := []byte(`{"name":"thetenant-role-sysadmin","description":"default role for sysadmin","metadata":{"namespace":"thetenant","region":"eu-west-1","platform":"sandbox"},"rules":[{"apis":["compute.infrapi.io"],"resources":["*"],"verbs":["*"]}]}`)
+	body := []byte(`{"name":"acme-role-sysadmin","description":"default role for sysadmin","metadata":{"namespace":"acme","region":"eu-west-1","platform":"sandbox"},"rules":[{"apis":["compute.infrapi.io"],"resources":["*"],"verbs":["*"]}]}`)
 
 	req := httptest.NewRequest(http.MethodPost, "/apis/authorization.infrapi.io/v1/clustergroups", bytes.NewReader(body))
 	req.Header.Set("Content-Type", "application/json")
@@ -382,7 +382,7 @@ func TestBuildClusterRoutesAreClusterRBAC(t *testing.T) {
 		token  string
 		status int
 	}{{nobody, http.StatusForbidden}, {mintSysadminToken(t, cfg), http.StatusCreated}} {
-		req := httptest.NewRequest(http.MethodPost, "/apis/system.infrapi.io/v1/namespaces", bytes.NewReader([]byte(`{"name":"thetenant"}`)))
+		req := httptest.NewRequest(http.MethodPost, "/apis/system.infrapi.io/v1/namespaces", bytes.NewReader([]byte(`{"name":"acme"}`)))
 		req.Header.Set("Content-Type", "application/json")
 		req.Header.Set("Authorization", "Bearer "+c.token)
 		w := httptest.NewRecorder()

@@ -24,7 +24,7 @@ func TestFilterGroupsExtractsCaptureGroup(t *testing.T) {
 	re := regexp.MustCompile(`^cn=sandbox-(\w+-\w+),cn=groups,cn=accounts,dc=ipa,dc=global,dc=example,dc=com$`)
 
 	raw := []string{
-		"cn=sandbox-thetenant-sysadmin,cn=groups,cn=accounts,dc=ipa,dc=global,dc=example,dc=com",
+		"cn=sandbox-acme-sysadmin,cn=groups,cn=accounts,dc=ipa,dc=global,dc=example,dc=com",
 		"cn=sandbox-myns-apps,cn=groups,cn=accounts,dc=ipa,dc=global,dc=example,dc=com",
 		"cn=some-other-group,cn=groups,cn=accounts,dc=ipa,dc=global,dc=example,dc=com",
 		"cn=posix-users,cn=groups,cn=accounts,dc=ipa,dc=global,dc=example,dc=com",
@@ -32,7 +32,7 @@ func TestFilterGroupsExtractsCaptureGroup(t *testing.T) {
 
 	got := filterGroups(raw, re)
 
-	want := []string{"thetenant-sysadmin", "myns-apps"}
+	want := []string{"acme-sysadmin", "myns-apps"}
 	if len(got) != len(want) {
 		t.Fatalf("filterGroups = %v, want %v", got, want)
 	}
@@ -57,7 +57,7 @@ func TestFilterGroupsNoMatches(t *testing.T) {
 func TestFilterGroupsNoCaptureGroupReturnsWholeMatch(t *testing.T) {
 	re := regexp.MustCompile(`^cn=sandbox-\w+-\w+,cn=groups.*$`)
 
-	raw := []string{"cn=sandbox-thetenant-sysadmin,cn=groups,cn=accounts,dc=example,dc=com"}
+	raw := []string{"cn=sandbox-acme-sysadmin,cn=groups,cn=accounts,dc=example,dc=com"}
 
 	got := filterGroups(raw, re)
 	if len(got) != 1 || got[0] != raw[0] {

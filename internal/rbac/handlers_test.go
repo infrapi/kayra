@@ -146,17 +146,17 @@ func doJSON(t *testing.T, engine *gin.Engine, method, path string, body any) *ht
 func TestClusterGroupRoleBindingFlow(t *testing.T) {
 	engine, _ := newTestEngine(t)
 
-	meta := Metadata{Namespace: "thetenant", Region: "eu-west-1", Platform: "sandbox"}
+	meta := Metadata{Namespace: "acme", Region: "eu-west-1", Platform: "sandbox"}
 
 	w := doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clustergroups", Group{
-		Name: "thetenant-group-sysadmin", Metadata: meta,
+		Name: "acme-group-sysadmin", Metadata: meta,
 	})
 	if w.Code != http.StatusCreated {
 		t.Fatalf("create group: status %d, body %s", w.Code, w.Body.String())
 	}
 
 	w = doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clusterroles", Role{
-		Name: "thetenant-role-sysadmin", Metadata: meta,
+		Name: "acme-role-sysadmin", Metadata: meta,
 		Rules: []Rule{{Apis: []string{AuthorizationAPI}, Resources: []string{"*"}, Verbs: []string{"*"}}},
 	})
 	if w.Code != http.StatusCreated {
@@ -164,8 +164,8 @@ func TestClusterGroupRoleBindingFlow(t *testing.T) {
 	}
 
 	w = doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clusterrolebindings", RoleBinding{
-		Name: "thetenant-binding-sysadmin", Metadata: meta,
-		Role: "thetenant-role-sysadmin", Groups: []string{"thetenant-group-sysadmin"},
+		Name: "acme-binding-sysadmin", Metadata: meta,
+		Role: "acme-role-sysadmin", Groups: []string{"acme-group-sysadmin"},
 	})
 	if w.Code != http.StatusCreated {
 		t.Fatalf("create rolebinding: status %d, body %s", w.Code, w.Body.String())
@@ -175,7 +175,7 @@ func TestClusterGroupRoleBindingFlow(t *testing.T) {
 func TestClusterRoleBindingRejectsMetadataMismatch(t *testing.T) {
 	engine, _ := newTestEngine(t)
 
-	meta := Metadata{Namespace: "thetenant", Region: "eu-west-1", Platform: "sandbox"}
+	meta := Metadata{Namespace: "acme", Region: "eu-west-1", Platform: "sandbox"}
 	otherMeta := Metadata{Namespace: "other", Region: "eu-west-1", Platform: "sandbox"}
 
 	doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clusterroles", Role{Name: "r1", Metadata: meta})
@@ -291,7 +291,7 @@ func TestClusterGroupCRUD(t *testing.T) {
 func TestClusterRoleBindingUpdateRevalidatesMetadata(t *testing.T) {
 	engine, _ := newTestEngine(t)
 
-	meta := Metadata{Namespace: "thetenant", Region: "eu-west-1", Platform: "sandbox"}
+	meta := Metadata{Namespace: "acme", Region: "eu-west-1", Platform: "sandbox"}
 	otherMeta := Metadata{Namespace: "other", Region: "eu-west-1", Platform: "sandbox"}
 
 	doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clusterroles", Role{Name: "r1", Metadata: meta})
@@ -377,12 +377,12 @@ func TestNamespaceWriteGrantedEndToEndViaHTTPBootstrap(t *testing.T) {
 
 	// jdoe's resolved groups (what /oauth2/userinfo would have returned
 	// from their real memberOf, post member_regex) — no sync step needed.
-	engine := serve(NewServer(ServerOptions{Repo: repo}), byScope(sysadminGate(repo), fakeAuthGate("jdoe", "sandbox-thetenant-sysadmin")))
+	engine := serve(NewServer(ServerOptions{Repo: repo}), byScope(sysadminGate(repo), fakeAuthGate("jdoe", "sandbox-acme-sysadmin")))
 
-	meta := Metadata{Namespace: "thetenant"}
+	meta := Metadata{Namespace: "acme"}
 
 	// before bootstrap: denied.
-	w := doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/namespaces/thetenant/groups", Group{Name: "g1"})
+	w := doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/namespaces/acme/groups", Group{Name: "g1"})
 	if w.Code != http.StatusForbidden {
 		t.Fatalf("before bootstrap: status = %d, want 403, body %s", w.Code, w.Body.String())
 	}
@@ -392,24 +392,24 @@ func TestNamespaceWriteGrantedEndToEndViaHTTPBootstrap(t *testing.T) {
 	// a synced member list, only on the caller's own resolved groups
 	// matching the cluster group's configured LDAP source.
 	doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clustergroups", Group{
-		Name: "thetenant-group-sysadmin", Metadata: meta,
-		Groups: []string{"sandbox-thetenant-sysadmin"},
+		Name: "acme-group-sysadmin", Metadata: meta,
+		Groups: []string{"sandbox-acme-sysadmin"},
 	})
 	doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clusterroles", Role{
-		Name: "thetenant-role-sysadmin", Metadata: meta,
+		Name: "acme-role-sysadmin", Metadata: meta,
 		Rules: []Rule{{Apis: []string{AuthorizationAPI}, Resources: []string{"*"}, Verbs: []string{"*"}}},
 	})
 	w = doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clusterrolebindings", RoleBinding{
-		Name: "thetenant-binding-sysadmin", Metadata: meta,
-		Role: "thetenant-role-sysadmin", Groups: []string{"thetenant-group-sysadmin"},
+		Name: "acme-binding-sysadmin", Metadata: meta,
+		Role: "acme-role-sysadmin", Groups: []string{"acme-group-sysadmin"},
 	})
 	if w.Code != http.StatusCreated {
 		t.Fatalf("create rolebinding: status %d, body %s", w.Code, w.Body.String())
 	}
 
-	// after bootstrap: jdoe can now manage namespace RBAC for "thetenant",
+	// after bootstrap: jdoe can now manage namespace RBAC for "acme",
 	// with no refresh step ever having run.
-	w = doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/namespaces/thetenant/groups", Group{Name: "g1"})
+	w = doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/namespaces/acme/groups", Group{Name: "g1"})
 	if w.Code != http.StatusCreated {
 		t.Fatalf("after bootstrap: status = %d, want 201, body %s", w.Code, w.Body.String())
 	}
@@ -434,33 +434,33 @@ func TestNamespaceWriteGrantedEndToEndViaDirectUserBootstrap(t *testing.T) {
 	// from the direct user source, not from any LDAP group.
 	engine := serve(NewServer(ServerOptions{Repo: repo}), byScope(sysadminGate(repo), fakeAuthGate("jdoe")))
 
-	meta := Metadata{Namespace: "thetenant"}
+	meta := Metadata{Namespace: "acme"}
 
 	// before bootstrap: denied.
-	w := doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/namespaces/thetenant/groups", Group{Name: "g1"})
+	w := doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/namespaces/acme/groups", Group{Name: "g1"})
 	if w.Code != http.StatusForbidden {
 		t.Fatalf("before bootstrap: status = %d, want 403, body %s", w.Code, w.Body.String())
 	}
 
 	doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clustergroups", Group{
-		Name: "thetenant-group-jdoe", Metadata: meta,
+		Name: "acme-group-jdoe", Metadata: meta,
 		Users: []string{"jdoe"},
 	})
 	doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clusterroles", Role{
-		Name: "thetenant-role-sysadmin", Metadata: meta,
+		Name: "acme-role-sysadmin", Metadata: meta,
 		Rules: []Rule{{Apis: []string{AuthorizationAPI}, Resources: []string{"*"}, Verbs: []string{"*"}}},
 	})
 	w = doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/clusterrolebindings", RoleBinding{
-		Name: "thetenant-binding-sysadmin", Metadata: meta,
-		Role: "thetenant-role-sysadmin", Groups: []string{"thetenant-group-jdoe"},
+		Name: "acme-binding-sysadmin", Metadata: meta,
+		Role: "acme-role-sysadmin", Groups: []string{"acme-group-jdoe"},
 	})
 	if w.Code != http.StatusCreated {
 		t.Fatalf("create rolebinding: status %d, body %s", w.Code, w.Body.String())
 	}
 
-	// after bootstrap: jdoe can now manage namespace RBAC for "thetenant",
+	// after bootstrap: jdoe can now manage namespace RBAC for "acme",
 	// purely on the strength of being listed directly.
-	w = doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/namespaces/thetenant/groups", Group{Name: "g1"})
+	w = doJSON(t, engine, http.MethodPost, "/apis/authorization.infrapi.io/v1/namespaces/acme/groups", Group{Name: "g1"})
 	if w.Code != http.StatusCreated {
 		t.Fatalf("after bootstrap: status = %d, want 201, body %s", w.Code, w.Body.String())
 	}

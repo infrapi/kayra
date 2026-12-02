@@ -16,7 +16,7 @@ users:
       email: jdoe@example.com
       name: John Doe
     groups:
-      - "cn=sandbox-thetenant-sysadmin,cn=groups,cn=accounts,dc=ipa,dc=global,dc=example,dc=com"
+      - "cn=sandbox-acme-sysadmin,cn=groups,cn=accounts,dc=ipa,dc=global,dc=example,dc=com"
 `
 
 func writeFixture(t *testing.T) string {
@@ -63,8 +63,8 @@ func TestDevLocalResolveUserAppliesMemberRegex(t *testing.T) {
 	if err != nil {
 		t.Fatalf("ResolveUser: %v", err)
 	}
-	if len(info.Groups) != 1 || info.Groups[0] != "sandbox-thetenant-sysadmin" {
-		t.Fatalf("Groups = %v, want [sandbox-thetenant-sysadmin] (regex-filtered, parity with the real LDAP backend)", info.Groups)
+	if len(info.Groups) != 1 || info.Groups[0] != "sandbox-acme-sysadmin" {
+		t.Fatalf("Groups = %v, want [sandbox-acme-sysadmin] (regex-filtered, parity with the real LDAP backend)", info.Groups)
 	}
 }
 
@@ -84,7 +84,7 @@ func TestDevLocalLogin(t *testing.T) {
 	if info.ID != "jdoe" {
 		t.Fatalf("Login ID = %q, want jdoe", info.ID)
 	}
-	if len(info.Groups) != 1 || info.Groups[0] != "sandbox-thetenant-sysadmin" {
+	if len(info.Groups) != 1 || info.Groups[0] != "sandbox-acme-sysadmin" {
 		t.Fatalf("Login Groups = %v, want real resolved groups just like ResolveUser", info.Groups)
 	}
 
