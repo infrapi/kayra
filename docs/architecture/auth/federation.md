@@ -20,7 +20,7 @@ accepting the platform's token as a provider's
 (`authentifications:`), where a CI job acts as the person who ran it, with
 their rights: see [A provider's token, or federation](_index.md#a-providers-token-or-federation).
 
-The examples use [`infrapi-cli`](https://infrapi.github.io/cli/getting-started/#1-install)
+The examples use [`infrapi-cli`](https://infrapi.io/products/cli/docs/getting-started/#1-install)
 and a Kayra at `https://kayra.example.com` with its
 [authorization server](oauth2-server.md) on. They use the `core` namespace's
 `deployer` service account, which already has its rights (see

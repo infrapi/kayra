@@ -22,7 +22,7 @@ ways (see [Authentication and authorization](_index.md#a-service-account-and-how
 - **its token action** (step 3 below): a token Kayra signs on request, up to
   24 hours, kept wherever it is used.
 
-The examples use [`infrapi-cli`](https://infrapi.github.io/cli/getting-started/#1-install)
+The examples use [`infrapi-cli`](https://infrapi.io/products/cli/docs/getting-started/#1-install)
 against a Kayra at `https://kayra.example.com`, with the `core` namespace. You
 need the rights to manage that namespace's RBAC objects, which are described
 in [Who can manage a namespace's RBAC objects](rbac-and-auth.md#who-can-manage-a-namespaces-rbac-objects).

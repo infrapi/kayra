@@ -19,7 +19,7 @@ at rest. It follows these rules:
   [service account](service-accounts.md) gets none: it logs in its own ways
   (see [Authentication and authorization](_index.md#a-service-account-and-how-it-logs-in)).
 
-The examples use [`infrapi-cli`](https://infrapi.github.io/cli/getting-started/#1-install),
+The examples use [`infrapi-cli`](https://infrapi.io/products/cli/docs/getting-started/#1-install),
 logged in to `https://kayra.example.com`.
 
 ## 1. Create one

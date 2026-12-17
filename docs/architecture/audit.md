@@ -18,7 +18,7 @@ Kayra writes an audit record for every decision it takes:
 
 The audit is never stored in etcd and never holds a request's body. It is
 off until `audit.backend` is set. The examples use
-[`infrapi-cli`](https://infrapi.github.io/cli/getting-started/#1-install)
+[`infrapi-cli`](https://infrapi.io/products/cli/docs/getting-started/#1-install)
 against a Kayra at `https://kayra.example.com`.
 
 ## 1. Choose where it goes

@@ -28,7 +28,7 @@ kayra --version
 infrapi-cli --version
 ```
 
-See [infrapi-cli's docs](https://infrapi.github.io/cli/getting-started/#1-install) for the client.
+See [infrapi-cli's docs](https://infrapi.io/products/cli/docs/getting-started/#1-install) for the client.
 
 ### Or the container image
 

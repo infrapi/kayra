@@ -11,7 +11,7 @@ created, a reboot that failed. It works like Kubernetes' events:
 
 - **The APIs report them**, each with its [own identity](auth/api-identity.md). An
   app built on infrapi/kut records one for every write it serves, and its
-  workers record more ([Kut's events package](https://infrapi.github.io/kut/packages/events/)).
+  workers record more ([Kut's events package](https://infrapi.io/products/kut/docs/packages/events/)).
 - **Kayra keeps them in etcd for `events.ttl`**, a week by default, counted
   from the last time each was seen.
 - **A namespace's readers read them** with `infrapi-cli get events`.
@@ -20,7 +20,7 @@ Events are best effort: one may be lost. Who asked for what, and whether it
 was allowed, is the [audit](audit.md)'s job. The two share the request's
 `request_id`.
 
-The examples use [`infrapi-cli`](https://infrapi.github.io/cli/getting-started/#1-install)
+The examples use [`infrapi-cli`](https://infrapi.io/products/cli/docs/getting-started/#1-install)
 against a Kayra at `https://kayra.example.com`, and the `compute` API
 subscribed by the `core` namespace.
 

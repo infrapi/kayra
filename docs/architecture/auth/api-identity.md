@@ -19,11 +19,11 @@ secret is shared with Kayra:
 - **Or the app uses its platform's identity token,** a Kubernetes service
   account's say, as a [service account](federation.md) does.
 
-The examples use [`infrapi-cli`](https://infrapi.github.io/cli/getting-started/#1-install)
+The examples use [`infrapi-cli`](https://infrapi.io/products/cli/docs/getting-started/#1-install)
 against a Kayra at `https://kayra.example.com`, its authorization server on
 (`oauth2.enabled`), and the `compute` project of `infrapi-cli app init
 compute`. An app built on infrapi/kut does most of the work: see
-[Kut's identity package](https://infrapi.github.io/kut/packages/identity/).
+[Kut's identity package](https://infrapi.io/products/kut/docs/packages/identity/).
 
 ## 1. Give the app a key
 
@@ -50,7 +50,7 @@ curl -s https://gateway.example.com/apis/compute.infrapi.io/v1/-/jwks.json
 # {"keys":[{"kty":"EC","crv":"P-256","x":"…","y":"…","kid":"hSO0YDfX…","use":"sig","alg":"ES256"}]}
 ```
 
-The [dev stack](https://infrapi.github.io/cli/develop/dev-stack/) generates
+The [dev stack](https://infrapi.io/products/cli/docs/develop/dev-stack/) generates
 a key for the API in `.infrapi-dev/keys/app-identity.pem` and sets
 `INFRAPI_IDENTITY_KEY_PATH` in `.infrapi-dev/app.env`.
 

@@ -11,7 +11,7 @@ import "github.com/infrapi/kayra/internal/httpapi"
 ```
 
 Centralises how every Kayra handler turns an error into an HTTP response,
-using [infrapi/kut's `pkg/errors`](https://infrapi.github.io/kut/packages/errors/)
+using [infrapi/kut's `pkg/errors`](https://infrapi.io/products/kut/docs/packages/errors/)
 RFC 9457 problem-detail payload.
 
 ```go

@@ -96,7 +96,7 @@ token. Holding `kayra.yaml`'s local signing key is holding every group:
 at bootstrap and as break-glass only.
 
 > [!TIP]
-> The commands below use `infrapi-cli`: [install it](https://infrapi.github.io/cli/getting-started/#1-install).
+> The commands below use `infrapi-cli`: [install it](https://infrapi.io/products/cli/docs/getting-started/#1-install).
 
 ```bash
 infrapi-cli auth login --server https://kayra.example.com

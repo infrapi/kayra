@@ -15,7 +15,7 @@ guide, whose model Kayra follows.
 
 - **A tenant** is who shares the platform. Kayra has no tenant object:
   - **multi-team:** a tenant is usually a team, whose people call the APIs
-    themselves, with [`infrapi-cli`](https://infrapi.github.io/cli/getting-started/#1-install)
+    themselves, with [`infrapi-cli`](https://infrapi.io/products/cli/docs/getting-started/#1-install)
     or from their CI;
   - **multi-customer:** a tenant is a customer, whose users may never call
     Kayra themselves: a portal, or your own service, calls the APIs for
@@ -56,7 +56,7 @@ Kayra decides who may call an API, not what the API's backend does. A
 VM of `acme-prod` and a VM of `globex-prod` may run on the same hypervisor,
 in the same cloud account, unless the API separates them:
 
-- **Credentials per namespace:** [Mergen](https://infrapi.github.io/mergen/)
+- **Credentials per namespace:** [Mergen](https://infrapi.io/products/mergen/docs/)
   runs a provider per namespace with that namespace's credentials from
   Vault: a tenant reaches only what its own account allows.
 - **Provisioning on subscription:** when a namespace subscribes, the

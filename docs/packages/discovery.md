@@ -54,7 +54,7 @@ Its readers:
 - [infrapi/kut](https://github.com/infrapi/kut)'s `auth.Client`, which
   finds the check endpoint `RequireAccess` asks there;
 - `infrapi-cli`, for `auth can-i`'s check endpoint and to tell Kayra's own
-  groups from other APIs (see [cli](https://infrapi.github.io/cli/commands/#can-i)).
+  groups from other APIs (see [cli](https://infrapi.io/products/cli/docs/commands/#can-i)).
 
 ```go
 discovery.Register(engine, discovery.New(apiDomain, discovery.Groups{

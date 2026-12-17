@@ -47,7 +47,7 @@ and at its next `/check` when it is taken out later (`403`, naming the
 api's owner).
 
 > [!TIP]
-> The commands below use `infrapi-cli`: [install it](https://infrapi.github.io/cli/getting-started/#1-install).
+> The commands below use `infrapi-cli`: [install it](https://infrapi.io/products/cli/docs/getting-started/#1-install).
 
 **infrapi-cli**
 
@@ -293,7 +293,7 @@ curl -s http://localhost:8080/apis/catalog.infrapi.io/v1/apiregistrations/teleme
 `GET /apis` lists every api group with its resources: Kayra's own, derived
 from its live route table, then each registration's, from its stored spec.
 A registration with no spec yet is listed with no resources. This is what
-[`infrapi-cli apis`](https://infrapi.github.io/cli/commands/#apis) shows.
+[`infrapi-cli apis`](https://infrapi.io/products/cli/docs/commands/#apis) shows.
 
 ## Checking sync status
 

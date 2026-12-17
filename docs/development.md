@@ -57,7 +57,7 @@ against them before a handler runs: a field the contract marks `readOnly`
 `/apis/<group>/v1/-/openapi.json`, and browsable at `/apis/<group>/v1/-/docs`.
 
 To change a route, change its contract first, then generate with
-[infrapi-cli](https://infrapi.github.io/cli/getting-started/#1-install):
+[infrapi-cli](https://infrapi.io/products/cli/docs/getting-started/#1-install):
 
 ```bash
 go generate ./api      # infrapi-cli app generate
@@ -117,7 +117,7 @@ and its client, core concepts, license) and links into `docs/` with relative
 paths (`docs/getting-started.md`, `docs/packages/config.md`, ...).
 Links between docs pages are relative `.md` paths too, with GitHub-style
 heading anchors. Links to another InfraPI repository's docs stay
-absolute (`https://infrapi.github.io/<repo>/...`).
+absolute, to the portal (`https://infrapi.io/products/<repo>/docs/...`).
 
 A push to `main` that changes `docs/` asks the portal to rebuild, and so does
 every release (infrapi/ci's workflow, `notify-docs: true`); the portal also
