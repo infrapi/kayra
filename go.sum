@@ -74,8 +74,8 @@ github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0 h1:vzlTzzi4tHLa/JQdIE5LeXw6SEX
 github.com/grpc-ecosystem/grpc-gateway/v2 v2.34.0/go.mod h1:FHXQZnW5pA0txiMr3jApv9uNJzZ+7mYZd+u+PPenCFU=
 github.com/hashicorp/go-uuid v1.0.4 h1:ZrN80XjMzpRYk+2FxMDy2A2zz0d5QjJ7GMFSkZLj12A=
 github.com/hashicorp/go-uuid v1.0.4/go.mod h1:x2Ds7vSkQ2n/yQj8Synnxmt0zt1l26uCAjxIhChisLU=
-github.com/infrapi/kut v0.2.1 h1:8+ebWHfpJyutL+fLRXHmXDqKSfBKvcmApv5ERjVt2bU=
-github.com/infrapi/kut v0.2.1/go.mod h1:yi3C/f4hjcei6SkVPnIcbQZu3FSnSh+cxbMnAEdHcBE=
+github.com/infrapi/kut v0.4.1 h1:97gRqhNccwUu0cpvfUV5J3gq8WCLZxAK3+8ZnP0XZaA=
+github.com/infrapi/kut v0.4.1/go.mod h1:yi3C/f4hjcei6SkVPnIcbQZu3FSnSh+cxbMnAEdHcBE=
 github.com/jcmturner/aescts/v2 v2.0.0 h1:9YKLH6ey7H4eDBXW8khjYslgyqG2xZikXP0EQFKrle8=
 github.com/jcmturner/aescts/v2 v2.0.0/go.mod h1:AiaICIRyfYg35RUkr8yESTqvSy7csK90qZ5xfvvsoNs=
 github.com/jcmturner/dnsutils/v2 v2.0.0 h1:lltnkeZGL0wILNvrNiVCR6Ro5PGU/SeBvVO/8c/iPbo=
